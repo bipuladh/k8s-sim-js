@@ -1,0 +1,60 @@
+{
+  "name": "k8s-fake-api-server",
+  "version": "2.0.0",
+  "description": "Mock Kubernetes API server with CRD support and custom controllers",
+  "main": "dist/main.js",
+  "bin": {
+    "mock-kubectl": "dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "nest build && npm run build:cli",
+    "build:cli": "tsc -p tsconfig.cli.json",
+    "build:extension": "npm run build --prefix browser-extension",
+    "package:extension": "npm run build:extension && (cd browser-extension/build && zip -r ../k8s-api-mocker-extension.zip . -x '*.md' -x '.DS_Store')",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:debug": "nest start --debug --watch",
+    "start:prod": "node dist/main",
+    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "cli": "ts-node cli/index.ts"
+  },
+  "keywords": [
+    "kubernetes",
+    "mock",
+    "api",
+    "testing",
+    "nestjs",
+    "crd",
+    "controllers"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@nestjs/common": "^10.3.0",
+    "@nestjs/config": "^3.1.1",
+    "@nestjs/core": "^10.3.0",
+    "@nestjs/platform-express": "^10.3.0",
+    "axios": "^1.6.5",
+    "chalk": "^4.1.2",
+    "cli-table3": "^0.6.3",
+    "commander": "^11.1.0",
+    "js-yaml": "^4.1.0",
+    "kubernetes-models": "^4.5.1",
+    "reflect-metadata": "^0.1.13",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^10.2.1",
+    "@nestjs/schematics": "^10.0.3",
+    "@types/express": "^4.17.21",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^20.10.6",
+    "@typescript-eslint/eslint-plugin": "^6.15.0",
+    "@typescript-eslint/parser": "^6.15.0",
+    "eslint": "^8.56.0",
+    "prettier": "^3.1.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
+  }
+}

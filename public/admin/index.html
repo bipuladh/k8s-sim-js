@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>K8s API Mocker — Admin</title>
+  <link rel="stylesheet" href="/admin/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <span class="logo">⎈</span>
+      <h1>K8s API Mocker</h1>
+    </div>
+    <div class="header-actions">
+      <span id="extensionStatus" class="badge badge-muted">Extension: checking…</span>
+      <button type="button" id="btnSyncExtension" class="btn btn-secondary">Sync rules → extension</button>
+      <button type="button" id="btnOcSync" class="btn btn-secondary">Sync from oc</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="traffic">Traffic</button>
+    <button type="button" class="tab" data-tab="overrides">Endpoint overrides</button>
+    <button type="button" class="tab" data-tab="redirects">Redirect rules</button>
+  </nav>
+
+  <main class="main">
+    <section id="panel-traffic" class="panel active">
+      <div class="toolbar">
+        <label class="checkbox"><input type="checkbox" id="trafficAutoRefresh" checked /> Auto-refresh</label>
+        <button type="button" id="btnRefreshTraffic" class="btn">Refresh</button>
+        <button type="button" id="btnClearTraffic" class="btn btn-danger">Clear</button>
+        <input type="search" id="trafficFilter" class="input" placeholder="Filter path, method, URL…" />
+      </div>
+      <div id="trafficList" class="traffic-list"></div>
+    </section>
+
+    <section id="panel-overrides" class="panel">
+      <div class="toolbar">
+        <button type="button" id="btnNewOverride" class="btn btn-primary">+ New override</button>
+      </div>
+      <div id="overridesList" class="card-list"></div>
+      <dialog id="overrideDialog" class="dialog">
+        <form id="overrideForm" method="dialog">
+          <h2 id="overrideDialogTitle">New endpoint override</h2>
+          <label>Method <input name="method" class="input" value="GET" required /></label>
+          <label>Path pattern <input name="pathPattern" class="input" placeholder="/api/v1/namespaces/*/pods/*" required /></label>
+          <label>Status <input name="status" type="number" class="input" value="200" required /></label>
+          <label>Description <input name="description" class="input" /></label>
+          <label>Response body (JSON) <textarea name="body" class="textarea" rows="12">{}</textarea></label>
+          <label class="checkbox"><input name="enabled" type="checkbox" checked /> Enabled</label>
+          <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <button type="button" id="btnCancelOverride" class="btn">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+    </section>
+
+    <section id="panel-redirects" class="panel">
+      <p class="hint">Redirect rules are stored on the server and can be pushed to the browser extension so intercepted pages use the mock server.</p>
+      <div class="toolbar">
+        <button type="button" id="btnNewRule" class="btn btn-primary">+ Add rule</button>
+        <button type="button" id="btnSaveRules" class="btn">Save all</button>
+        <button type="button" id="btnSyncExtensionRules" class="btn btn-secondary">Push to extension</button>
+      </div>
+      <table class="table" id="rulesTable">
+        <thead>
+          <tr><th>Source pattern</th><th>Target URL</th><th>Protocols</th><th></th></tr>
+        </thead>
+        <tbody id="rulesBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <aside id="detailDrawer" class="drawer hidden">
+    <button type="button" id="btnCloseDrawer" class="drawer-close" aria-label="Close">×</button>
+    <h2>Request detail</h2>
+    <pre id="detailContent"></pre>
+  </aside>
+
+  <script src="/admin/app.js"></script>
+</body>
+</html>

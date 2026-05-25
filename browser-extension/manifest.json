@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "K8s API Mocker (Local Server)",
+  "version": "3.0.0",
+  "description": "Intercepts K8s API requests and redirects to local NestJS server (localhost:8443)",
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "http://localhost:8443/*"
+  ],
+  "background": {
+    "service_worker": "background-local-server.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content-script-local.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content-script-tracker.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["http://localhost:8443/*", "http://127.0.0.1:8443/*"],
+      "js": ["admin-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_ui": {
+    "page": "redirect-rules.html"
+  },
+  "action": {
+    "default_popup": "popup-local-server.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

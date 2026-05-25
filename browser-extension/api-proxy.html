@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>K8s Mock API Proxy</title>
+</head>
+<body>
+  <script>
+    // This page acts as a proxy to return mock data
+    (async () => {
+      try {
+        // Get the original request info from URL params
+        const params = new URLSearchParams(window.location.search);
+        const originalUrl = params.get('url');
+        const method = params.get('method') || 'GET';
+        
+        // Send message to service worker to get mock data
+        const response = await chrome.runtime.sendMessage({
+          type: 'getMockData',
+          url: originalUrl,
+          method: method
+        });
+        
+        // Set appropriate headers
+        const contentType = response.headers['Content-Type'] || response.headers['content-type'] || 'application/json';
+        
+        // Return the data
+        document.contentType = contentType;
+        document.body.innerHTML = response.body;
+        
+      } catch (error) {
+        console.error('[K8s Mock Proxy] Error:', error);
+        document.body.innerHTML = JSON.stringify({ error: error.message });
+      }
+    })();
+  </script>
+</body>
+</html>

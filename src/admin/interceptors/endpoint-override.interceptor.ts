@@ -1,0 +1,35 @@
+import {
+  Injectable,
+  NestInterceptor,
+  ExecutionContext,
+  CallHandler,
+} from '@nestjs/common';
+import { Observable, of } from 'rxjs';
+import { Request, Response } from 'express';
+import { EndpointOverrideService } from '../services/endpoint-override.service';
+
+@Injectable()
+export class EndpointOverrideInterceptor implements NestInterceptor {
+  constructor(private readonly overrides: EndpointOverrideService) {}
+
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    const req = context.switchToHttp().getRequest<Request>();
+    const res = context.switchToHttp().getResponse<Response>();
+    if (shouldSkipAdminPath(req.path)) return next.handle();
+
+    const override = this.overrides.match(req.method, req.path);
+    if (!override) return next.handle();
+
+    res.status(override.status);
+    if (override.headers) {
+      for (const [key, value] of Object.entries(override.headers)) {
+        res.setHeader(key, value);
+      }
+    }
+    return of(override.body);
+  }
+}
+
+function shouldSkipAdminPath(path: string): boolean {
+  return path.startsWith('/api/admin') || path.startsWith('/admin');
+}
