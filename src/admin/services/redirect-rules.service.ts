@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { RedirectRule } from '../types';
 
-const DEFAULT_TARGET = 'http://localhost:8443';
+const DEFAULT_TARGET = 'http://localhost:8444';
 
 @Injectable()
 export class RedirectRulesService implements OnModuleInit {
@@ -29,7 +29,7 @@ export class RedirectRulesService implements OnModuleInit {
   replaceAll(rules: RedirectRule[]): RedirectRule[] {
     this.rules = rules.map((r) => ({
       id: r.id || `r-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      sourcePattern: r.sourcePattern,
+      sourcePattern: normalizeSourcePattern(r.sourcePattern),
       targetUrl: r.targetUrl || DEFAULT_TARGET,
       protocols: r.protocols?.length ? r.protocols : ['https'],
     }));
@@ -41,7 +41,7 @@ export class RedirectRulesService implements OnModuleInit {
     const idx = this.rules.findIndex((r) => r.id === rule.id);
     const item: RedirectRule = {
       id: rule.id || `r-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      sourcePattern: rule.sourcePattern,
+      sourcePattern: normalizeSourcePattern(rule.sourcePattern),
       targetUrl: rule.targetUrl || DEFAULT_TARGET,
       protocols: rule.protocols?.length ? rule.protocols : ['https'],
     };
@@ -59,8 +59,22 @@ export class RedirectRulesService implements OnModuleInit {
   private load(): void {
     try {
       if (!fs.existsSync(this.filePath)) return;
-      const raw = JSON.parse(fs.readFileSync(this.filePath, 'utf8'));
-      this.rules = Array.isArray(raw) ? raw : [];
+      const raw = JSON.parse(fs.readFileSync(this.filePath, 'utf8')) as RedirectRule[];
+      if (!Array.isArray(raw)) {
+        this.rules = [];
+        return;
+      }
+      let changed = false;
+      this.rules = raw.map((r) => {
+        const sourcePattern = normalizeSourcePattern(r.sourcePattern);
+        if (sourcePattern !== r.sourcePattern) changed = true;
+        return {
+          ...r,
+          sourcePattern,
+          targetUrl: r.targetUrl || DEFAULT_TARGET,
+        };
+      });
+      if (changed) this.save();
     } catch {
       this.rules = [];
     }
@@ -73,11 +87,26 @@ export class RedirectRulesService implements OnModuleInit {
   }
 }
 
+/** Path-only patterns (e.g. /api/kubernetes/...) must be wildcards to match full page URLs. */
+function normalizeSourcePattern(pattern: string): string {
+  const p = pattern.trim();
+  if (p.startsWith('/') && !p.includes('*')) {
+    return `*${p}*`;
+  }
+  return p;
+}
+
 function defaultRules(): RedirectRule[] {
   return [
     {
-      id: 'preset-k8s',
+      id: 'preset-openshift-console',
       sourcePattern: '*/api/kubernetes/*',
+      targetUrl: DEFAULT_TARGET,
+      protocols: ['https'],
+    },
+    {
+      id: 'preset-local-dev-9000',
+      sourcePattern: 'http://localhost:9000/api/kubernetes/*',
       targetUrl: DEFAULT_TARGET,
       protocols: ['https'],
     },

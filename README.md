@@ -57,7 +57,7 @@ Optional file-backed resources under `./data`. See [PERSISTENT_STORAGE.md](PERSI
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `API_PORT` | `8443` | Server port |
+| `API_PORT` | `8443` | Server port (use `8444` if Docker Desktop occupies 8443) |
 | `PERSISTENT_STORAGE_ENABLED` | `false` | Load/save resources from `./data` |
 | `GENERATE_MOCK_DATA` | `true` | Seed random resources on startup |
 

@@ -10,11 +10,30 @@ export interface TrafficEntry {
   requestBody?: string;
   responseHeaders?: Record<string, string>;
   responseBody?: string;
+  /** True when responseBody was cut to fit storage limits */
+  responseBodyTruncated?: boolean;
   source: 'server' | 'extension';
   originalUrl?: string;
   rewrittenUrl?: string;
   tabTitle?: string;
   tabUrl?: string;
+  /** false = observed on page but not redirected to mock server */
+  intercepted?: boolean;
+}
+
+export interface RedirectedResponse {
+  id: string;
+  method: string;
+  pathPattern: string;
+  status: number;
+  headers?: Record<string, string>;
+  body: unknown;
+  enabled: boolean;
+  source: 'manual' | 'traffic' | 'auto';
+  description?: string;
+  originalUrl?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface EndpointOverride {

@@ -22,7 +22,7 @@ function checkServer(): void {
       statusEl.textContent = `✅ Connected to ${response.url}`;
       statusEl.className = 'status connected';
     } else {
-      statusEl.textContent = '❌ Server not running on localhost:8443';
+      statusEl.textContent = '❌ Server not running (see .env API_PORT, default 8444)';
       statusEl.className = 'status disconnected';
     }
   });
@@ -30,7 +30,7 @@ function checkServer(): void {
 
 if (openDashboardBtn) {
   openDashboardBtn.addEventListener('click', () => {
-    chrome.tabs.create({ url: chrome.runtime.getURL('dist/dashboard.html') });
+    chrome.tabs.create({ url: 'http://localhost:8444/admin' });
   });
 }
 

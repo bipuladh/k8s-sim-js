@@ -90,7 +90,7 @@ function validateRule(source, target) {
   try {
     new URL(target);
   } catch (e) {
-    return 'Forward URL must be valid (e.g. http://localhost:8443)';
+    return 'Forward URL must be valid (e.g. http://localhost:8444)';
   }
   return null;
 }
@@ -160,25 +160,25 @@ function deleteRule(id) {
 const PRESET_RULES = {
   odf: {
     sourcePattern: '*/apis/ocs.openshift.io/*',
-    targetUrl: 'http://localhost:8443',
+    targetUrl: 'http://localhost:8444',
     protocols: ['https'],
     description: 'ODF Storage Cluster API'
   },
   k8sApi: {
     sourcePattern: '*/api*',
-    targetUrl: 'http://localhost:8443',
+    targetUrl: 'http://localhost:8444',
     protocols: ['https'],
     description: 'All Kubernetes APIs (/api and /apis)'
   },
   olm: {
     sourcePattern: '*/apis/operators.coreos.com/*',
-    targetUrl: 'http://localhost:8443',
+    targetUrl: 'http://localhost:8444',
     protocols: ['https'],
     description: 'OLM Operator APIs'
   },
   prometheus: {
     sourcePattern: '*prometheus*',
-    targetUrl: 'http://localhost:8443',
+    targetUrl: 'http://localhost:8444',
     protocols: ['https'],
     description: 'Prometheus and metrics endpoints'
   }

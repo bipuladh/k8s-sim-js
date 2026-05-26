@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { TrafficEntry } from '../types';
 
 const MAX_ENTRIES = 500;
-const MAX_BODY_LEN = 32 * 1024;
+/** Large enough for typical OpenShift list responses (DRPolicy, etc.) */
+const MAX_BODY_LEN = 512 * 1024;
 
 @Injectable()
 export class TrafficLogService {
@@ -18,9 +19,10 @@ export class TrafficLogService {
       status: entry.status,
       durationMs: entry.durationMs,
       requestHeaders: entry.requestHeaders,
-      requestBody: truncate(entry.requestBody),
+      requestBody: truncate(entry.requestBody).value ?? entry.requestBody,
       responseHeaders: entry.responseHeaders,
-      responseBody: truncate(entry.responseBody),
+      responseBody: truncate(entry.responseBody).value,
+      responseBodyTruncated: truncate(entry.responseBody).truncated,
       source: entry.source,
       originalUrl: entry.originalUrl,
       rewrittenUrl: entry.rewrittenUrl,
@@ -47,8 +49,11 @@ export class TrafficLogService {
   }
 }
 
-function truncate(value?: string): string | undefined {
-  if (value == null) return undefined;
-  if (value.length <= MAX_BODY_LEN) return value;
-  return value.slice(0, MAX_BODY_LEN) + '\n… [truncated]';
+function truncate(value?: string): { value?: string; truncated?: boolean } {
+  if (value == null) return {};
+  if (value.length <= MAX_BODY_LEN) return { value };
+  return {
+    value: value.slice(0, MAX_BODY_LEN) + '\n… [truncated]',
+    truncated: true,
+  };
 }

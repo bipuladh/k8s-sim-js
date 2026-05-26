@@ -3,10 +3,10 @@
  * Tracks intercepted requests, proxies fetch, syncs with admin API.
  */
 
-const LOCAL_SERVER = 'http://localhost:8443';
+const LOCAL_SERVER = 'http://localhost:8444';
 const MAX_REQUESTS = 200;
 const MAX_PROXY_BODY_SIZE = 5 * 1024 * 1024;
-const MAX_INGEST_BODY = 16 * 1024;
+const MAX_INGEST_BODY = 512 * 1024;
 
 const REDIRECT_RULES_STORAGE_KEY = 'urlRedirectRules';
 
@@ -38,11 +38,12 @@ interface TrackRequestMessage {
   type: 'trackRequest';
   method: string;
   originalUrl: string;
-  rewrittenUrl: string;
+  rewrittenUrl?: string;
   status?: number;
   responseBody?: string;
   requestBody?: string;
   durationMs?: number;
+  intercepted?: boolean;
 }
 
 interface ProxyFetchRequest {
@@ -58,6 +59,12 @@ console.log('[K8s Mock] Redirecting to:', LOCAL_SERVER);
 
 let interceptedRequests: InterceptedRequest[] = [];
 
+function truncateForIngest(value?: string): string | undefined {
+  if (value == null) return undefined;
+  if (value.length <= MAX_INGEST_BODY) return value;
+  return value.slice(0, MAX_INGEST_BODY) + '\n… [truncated]';
+}
+
 function ingestToServer(entry: {
   method: string;
   path: string;
@@ -69,11 +76,16 @@ function ingestToServer(entry: {
   responseBody?: string;
   tabTitle?: string;
   tabUrl?: string;
+  intercepted?: boolean;
 }): void {
   fetch(`${LOCAL_SERVER}/api/admin/traffic/ingest`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(entry),
+    body: JSON.stringify({
+      ...entry,
+      requestBody: truncateForIngest(entry.requestBody),
+      responseBody: truncateForIngest(entry.responseBody),
+    }),
   }).catch(() => {
     /* server may be down */
   });
@@ -186,20 +198,22 @@ chrome.runtime.onMessage.addListener(
         interceptedRequests = interceptedRequests.slice(0, MAX_REQUESTS);
       }
 
-      if (req.rewrittenUrl) {
-        ingestToServer({
-          method: req.method,
-          path: pathFromUrl(req.rewrittenUrl),
-          status: req.status ?? 0,
-          durationMs: req.durationMs ?? 0,
-          originalUrl: req.originalUrl,
-          rewrittenUrl: req.rewrittenUrl,
-          requestBody: req.requestBody,
-          responseBody: req.responseBody,
-          tabTitle: requestInfo.tabTitle,
-          tabUrl: requestInfo.tabUrl,
-        });
-      }
+      const logPath = req.rewrittenUrl
+        ? pathFromUrl(req.rewrittenUrl)
+        : pathFromUrl(req.originalUrl ?? '');
+      ingestToServer({
+        method: req.method,
+        path: logPath,
+        status: req.status ?? 0,
+        durationMs: req.durationMs ?? 0,
+        originalUrl: req.originalUrl,
+        rewrittenUrl: req.rewrittenUrl,
+        requestBody: req.requestBody,
+        responseBody: req.responseBody,
+        tabTitle: requestInfo.tabTitle,
+        tabUrl: requestInfo.tabUrl,
+        intercepted: req.intercepted,
+      });
 
       sendResponse({ success: true });
       return true;

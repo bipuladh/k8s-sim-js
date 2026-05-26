@@ -4,6 +4,7 @@ import { AdminController } from './admin.controller';
 import { TrafficLogService } from './services/traffic-log.service';
 import { EndpointOverrideService } from './services/endpoint-override.service';
 import { RedirectRulesService } from './services/redirect-rules.service';
+import { RedirectedResponseService } from './services/redirected-response.service';
 import { OcBridgeService } from './services/oc-bridge.service';
 import { EndpointOverrideInterceptor } from './interceptors/endpoint-override.interceptor';
 import { TrafficLogInterceptor } from './interceptors/traffic-log.interceptor';
@@ -15,6 +16,7 @@ import { KubernetesModule } from '../kubernetes/kubernetes.module';
   providers: [
     TrafficLogService,
     EndpointOverrideService,
+    RedirectedResponseService,
     RedirectRulesService,
     OcBridgeService,
     {
@@ -26,6 +28,6 @@ import { KubernetesModule } from '../kubernetes/kubernetes.module';
       useClass: TrafficLogInterceptor,
     },
   ],
-  exports: [TrafficLogService, EndpointOverrideService, RedirectRulesService],
+  exports: [TrafficLogService, EndpointOverrideService, RedirectedResponseService, RedirectRulesService],
 })
 export class AdminModule {}

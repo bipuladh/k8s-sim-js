@@ -14,15 +14,15 @@
     </div>
     <div class="header-actions">
       <span id="extensionStatus" class="badge badge-muted">Extension: checking…</span>
-      <button type="button" id="btnSyncExtension" class="btn btn-secondary">Sync rules → extension</button>
+      <button type="button" id="btnSyncExtension" class="btn btn-secondary" title="Save redirect rules and push to the browser extension">Push routes → extension</button>
       <button type="button" id="btnOcSync" class="btn btn-secondary">Sync from oc</button>
     </div>
   </header>
 
   <nav class="tabs" role="tablist">
     <button type="button" class="tab active" data-tab="traffic">Traffic</button>
-    <button type="button" class="tab" data-tab="overrides">Endpoint overrides</button>
-    <button type="button" class="tab" data-tab="redirects">Redirect rules</button>
+    <button type="button" class="tab" data-tab="routes">Mock routes</button>
+    <button type="button" class="tab" data-tab="overrides">Global overrides</button>
   </nav>
 
   <main class="main">
@@ -33,7 +33,38 @@
         <button type="button" id="btnClearTraffic" class="btn btn-danger">Clear</button>
         <input type="search" id="trafficFilter" class="input" placeholder="Filter path, method, URL…" />
       </div>
+      <p class="hint">Click a row to tweak its response JSON and turn it into a handler.</p>
       <div id="trafficList" class="traffic-list"></div>
+    </section>
+
+    <section id="panel-routes" class="panel">
+      <p class="hint">
+        A <strong>mock route</strong> is two steps: (1) a <em>redirect rule</em> sends browser traffic to this server,
+        (2) a <em>response handler</em> returns your JSON. Both are configured here — use <strong>Push routes → extension</strong>
+        after changing redirects, then reload the console tab.
+      </p>
+      <div class="toolbar">
+        <label class="checkbox"><input type="checkbox" id="autoCaptureResponses" checked /> Auto-capture redirected JSON</label>
+        <button type="button" id="btnNewResponse" class="btn btn-primary">+ New mock route</button>
+        <button type="button" id="btnSaveRules" class="btn">Save redirect rules</button>
+        <button type="button" id="btnSyncExtensionRules" class="btn btn-secondary">Push routes → extension</button>
+        <button type="button" id="btnRefreshRoutes" class="btn">Refresh</button>
+      </div>
+
+      <h2 class="section-heading">Response handlers <span class="section-sub">(mock server)</span></h2>
+      <div id="responsesList" class="card-list"></div>
+
+      <h2 class="section-heading">Browser redirect rules <span class="section-sub">(extension)</span></h2>
+      <p class="hint hint-compact">Match console URLs (e.g. <code>*/api/kubernetes/*</code>) → <code>http://localhost:8444</code></p>
+      <div class="toolbar toolbar-compact">
+        <button type="button" id="btnNewRule" class="btn">+ Add redirect rule</button>
+      </div>
+      <table class="table" id="rulesTable">
+        <thead>
+          <tr><th>Source pattern</th><th>Target URL</th><th>Protocols</th><th></th></tr>
+        </thead>
+        <tbody id="rulesBody"></tbody>
+      </table>
     </section>
 
     <section id="panel-overrides" class="panel">
@@ -58,28 +89,137 @@
       </dialog>
     </section>
 
-    <section id="panel-redirects" class="panel">
-      <p class="hint">Redirect rules are stored on the server and can be pushed to the browser extension so intercepted pages use the mock server.</p>
-      <div class="toolbar">
-        <button type="button" id="btnNewRule" class="btn btn-primary">+ Add rule</button>
-        <button type="button" id="btnSaveRules" class="btn">Save all</button>
-        <button type="button" id="btnSyncExtensionRules" class="btn btn-secondary">Push to extension</button>
-      </div>
-      <table class="table" id="rulesTable">
-        <thead>
-          <tr><th>Source pattern</th><th>Target URL</th><th>Protocols</th><th></th></tr>
-        </thead>
-        <tbody id="rulesBody"></tbody>
-      </table>
-    </section>
   </main>
 
-  <aside id="detailDrawer" class="drawer hidden">
+  <aside id="detailDrawer" class="drawer drawer-wide hidden">
     <button type="button" id="btnCloseDrawer" class="drawer-close" aria-label="Close">×</button>
-    <h2>Request detail</h2>
-    <pre id="detailContent"></pre>
+    <h2 class="drawer-title">Turn traffic into a handler</h2>
+    <p id="drawerSummary" class="drawer-summary"></p>
+
+    <form id="handlerFromTrafficForm" class="handler-form">
+      <div class="form-row">
+        <label class="form-field">
+          <span class="form-label">Method</span>
+          <input type="text" id="handlerMethod" class="input" readonly />
+        </label>
+        <label class="form-field">
+          <span class="form-label">Status</span>
+          <input type="number" id="handlerStatus" class="input" value="200" />
+        </label>
+      </div>
+      <label class="form-field">
+        <span class="form-label">Path pattern (mock server)</span>
+        <input type="text" id="handlerPath" class="input" />
+      </label>
+      <label class="form-field">
+        <span class="form-label">Note</span>
+        <input type="text" id="handlerDesc" class="input" placeholder="e.g. DR policies — empty list for demo" />
+      </label>
+      <div id="truncatedBanner" class="banner banner-warn hidden">
+        <span id="truncatedBannerText">Response body was truncated when logged.</span>
+        <button type="button" id="btnFetchFullBody" class="btn btn-secondary">Fetch full response</button>
+      </div>
+
+      <div id="k8sToolsPanel" class="k8s-tools hidden">
+        <h3 class="k8s-tools-title">Kubernetes list tools</h3>
+        <p id="k8sToolsSummary" class="k8s-tools-summary"></p>
+        <div class="k8s-tools-row">
+          <label class="form-field form-field-inline">
+            <span class="form-label">Template item</span>
+            <select id="k8sTemplateIndex" class="input"></select>
+          </label>
+          <label class="form-field form-field-inline">
+            <span class="form-label">Item count</span>
+            <input type="number" id="k8sTargetCount" class="input input-narrow" min="0" max="500" value="10" />
+          </label>
+          <button type="button" id="btnK8sMultiply" class="btn">Multiply items</button>
+          <button type="button" id="btnK8sStripFields" class="btn btn-secondary">Strip managedFields</button>
+        </div>
+        <label class="checkbox"><input type="checkbox" id="k8sStripManagedFields" checked /> Strip managedFields on multiply</label>
+        <label class="checkbox"><input type="checkbox" id="k8sRandomizeNames" checked /> Unique name suffix per copy</label>
+      </div>
+
+      <label class="form-field">
+        <span class="form-label">Response JSON — edit freely, then save</span>
+        <textarea id="handlerBody" class="textarea textarea-tall" spellcheck="false"></textarea>
+        <span id="handlerJsonError" class="form-error hidden"></span>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="btnFormatHandlerJson" class="btn">Format JSON</button>
+        <button type="submit" class="btn btn-primary">Use this response →</button>
+      </div>
+    </form>
+
+    <details class="drawer-raw">
+      <summary>Raw traffic entry</summary>
+      <pre id="detailContent" class="raw-pre"></pre>
+    </details>
   </aside>
 
+  <dialog id="responseDialog" class="dialog dialog-wide">
+    <form id="responseForm" method="dialog">
+      <h2 id="responseDialogTitle">Edit response handler</h2>
+      <div class="form-row">
+        <label class="form-field">
+          <span class="form-label">Method</span>
+          <input name="method" class="input" value="GET" required />
+        </label>
+        <label class="form-field">
+          <span class="form-label">Status</span>
+          <input name="status" type="number" class="input" value="200" required />
+        </label>
+      </div>
+      <label class="form-field">
+        <span class="form-label">Mock server path</span>
+        <input name="pathPattern" class="input" required />
+      </label>
+      <label class="form-field">
+        <span class="form-label">Description</span>
+        <input name="description" class="input" />
+      </label>
+      <fieldset class="redirect-fieldset">
+        <legend>Browser redirect</legend>
+        <label class="form-field">
+          <span class="form-label">Source pattern (console URL)</span>
+          <input name="redirectPattern" class="input" placeholder="*/api/kubernetes/apis/.../*" />
+        </label>
+        <label class="checkbox">
+          <input name="syncRedirect" type="checkbox" checked />
+          Add or update matching redirect rule when saving
+        </label>
+      </fieldset>
+      <div id="k8sToolsPanelResponse" class="k8s-tools hidden">
+        <h3 class="k8s-tools-title">Kubernetes list tools</h3>
+        <p class="k8s-tools-summary k8s-tools-summary-response"></p>
+        <div class="k8s-tools-row">
+          <label class="form-field form-field-inline">
+            <span class="form-label">Template item</span>
+            <select class="input k8s-template-index"></select>
+          </label>
+          <label class="form-field form-field-inline">
+            <span class="form-label">Item count</span>
+            <input type="number" class="input input-narrow k8s-target-count" min="0" max="500" value="10" />
+          </label>
+          <button type="button" class="btn btn-k8s-multiply">Multiply items</button>
+          <button type="button" class="btn btn-secondary btn-k8s-strip">Strip managedFields</button>
+        </div>
+        <label class="checkbox"><input type="checkbox" class="k8s-strip-managed" checked /> Strip managedFields on multiply</label>
+        <label class="checkbox"><input type="checkbox" class="k8s-randomize-names" checked /> Unique name suffix per copy</label>
+      </div>
+      <label class="form-field">
+        <span class="form-label">Response body (JSON)</span>
+        <textarea name="body" class="textarea textarea-tall" rows="16" spellcheck="false"></textarea>
+      </label>
+      <label class="checkbox"><input name="enabled" type="checkbox" checked /> Enabled</label>
+      <div class="dialog-actions">
+        <button type="button" id="btnFormatResponseJson" class="btn">Format JSON</button>
+        <button type="submit" class="btn btn-primary">Save handler</button>
+        <button type="button" id="btnCancelResponse" class="btn">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/admin/k8s-utils.js"></script>
   <script src="/admin/app.js"></script>
 </body>
 </html>

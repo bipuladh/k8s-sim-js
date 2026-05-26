@@ -1,4 +1,5 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
+import { AdminModule } from '../admin/admin.module';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PodsController } from './controllers/pods.controller';
 import { DeploymentsController } from './controllers/deployments.controller';
@@ -22,6 +23,7 @@ import { LocalesController } from './controllers/locales.controller';
 import { ConsoleMiscController } from './controllers/console-misc.controller';
 import { VersionController } from './controllers/version.controller';
 import { KubernetesConsoleController } from './controllers/kubernetes-console.controller';
+import { KubernetesRedirectedController } from './controllers/kubernetes-redirected.controller';
 import { PrometheusConsoleController } from './controllers/prometheus-console.controller';
 import { AlertmanagerConsoleProxyController } from './controllers/alertmanager-console-proxy.controller';
 import { OlmController } from './controllers/olm.controller';
@@ -40,6 +42,7 @@ import { HarConsoleService } from './services/har-console.service';
 import { PersistentStorageService } from './services/persistent-storage.service';
 
 @Module({
+  imports: [forwardRef(() => AdminModule)],
   controllers: [
     PodsController,
     DeploymentsController,
@@ -63,6 +66,7 @@ import { PersistentStorageService } from './services/persistent-storage.service'
     ConsoleMiscController,
     VersionController,
     KubernetesConsoleController,
+    KubernetesRedirectedController,
     PrometheusConsoleController,
     AlertmanagerConsoleProxyController,
     OlmController,

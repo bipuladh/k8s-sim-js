@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { DataService } from './data.service';
 
 /**
@@ -40,22 +40,25 @@ export interface Silence {
 }
 
 @Injectable()
-export class AlertmanagerService {
+export class AlertmanagerService implements OnModuleInit {
   private alerts: Alert[] = [];
   private silences: Silence[] = [];
 
   constructor(private dataService: DataService) {
-    this.initializeMockAlerts();
     this.initializeMockSilences();
+  }
+
+  onModuleInit(): void {
+    this.initializeMockAlerts();
   }
 
   /**
    * Initialize mock alerts based on cluster state
    */
   private initializeMockAlerts() {
-    const nodes = this.dataService.getAllNodes();
-    const pods = this.dataService.getAllPods();
-    const deployments = this.dataService.getAllDeployments();
+    const nodes = this.dataService.getAllNodes() ?? [];
+    const pods = this.dataService.getAllPods() ?? [];
+    const deployments = this.dataService.getAllDeployments() ?? [];
 
     // Generate realistic alerts
     this.alerts = [];

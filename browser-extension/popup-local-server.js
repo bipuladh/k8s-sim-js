@@ -14,7 +14,7 @@ function checkServer() {
       statusEl.textContent = `✅ Connected to ${response.url}`;
       statusEl.className = 'status connected';
     } else {
-      statusEl.textContent = '❌ Server not running on localhost:8443';
+      statusEl.textContent = '❌ Server not running (check .env API_PORT)';
       statusEl.className = 'status disconnected';
     }
   });
@@ -22,7 +22,7 @@ function checkServer() {
 
 // Open admin dashboard (hosted by NestJS)
 openDashboardBtn.addEventListener('click', () => {
-  chrome.tabs.create({ url: 'http://localhost:8443/admin' });
+  chrome.tabs.create({ url: 'http://localhost:8444/admin' });
 });
 
 // Open redirect rules (options page)
