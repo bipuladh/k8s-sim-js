@@ -1,0 +1,14 @@
+---
+description: k8s-fake-api-server admin React dashboard
+globs: admin-ui/**
+---
+
+# Admin UI rules
+
+- Keep feature parity with `public/admin/app.js` when changing behavior.
+- API types mirror `src/admin/types.ts` in `admin-ui/src/api/types.ts`.
+- Use TanStack Query via `hooks/useAdminQueries.ts`; do not ad-hoc fetch in components except bridge calls.
+- Styling: BEM blocks under `src/styles/blocks/`, shared tokens in `_variables.scss`.
+- Extension integration only through `src/bridge/extension.ts`.
+- Package manager: **pnpm** (`pnpm install` in `admin-ui/`).
+- Build output goes to `public/admin/` (Vite `base: /admin/`); Nest serves it at `/admin`.

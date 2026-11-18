@@ -1,27 +1,22 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 import * as path from 'path';
 import { RedirectedResponse } from '../types';
+import { MockConfigService } from './mock-config.service';
+import { pathToRegex, normalizePathPattern } from '../../common/path-match';
 
 export interface ResolveResult {
   status: number;
   body: unknown;
   headers?: Record<string, string>;
-  source: 'saved' | 'default' | 'passthrough';
+  source: 'saved' | 'default' | 'cr-store' | 'passthrough';
 }
 
 @Injectable()
 export class RedirectedResponseService implements OnModuleInit {
   private handlers: RedirectedResponse[] = [];
-  private readonly filePath: string;
-  private autoCapture: boolean;
 
-  constructor(private configService: ConfigService) {
-    this.filePath = path.join(process.cwd(), 'data', 'redirected-responses.json');
-    this.autoCapture =
-      this.configService.get('AUTO_CAPTURE_REDIRECTED_RESPONSES', 'true') === 'true';
-  }
+  constructor(private readonly mockConfig: MockConfigService) {}
 
   onModuleInit(): void {
     this.load();
@@ -29,7 +24,7 @@ export class RedirectedResponseService implements OnModuleInit {
   }
 
   isAutoCaptureEnabled(): boolean {
-    return this.autoCapture;
+    return this.mockConfig.isAutoCaptureEnabled();
   }
 
   list(): RedirectedResponse[] {
@@ -89,7 +84,7 @@ export class RedirectedResponseService implements OnModuleInit {
   /**
    * Resolve response for redirected traffic hitting the mock server.
    */
-  resolve(method: string, path: string, query?: Record<string, string>): ResolveResult | null {
+  resolve(method: string, path: string, _query?: Record<string, string>): ResolveResult | null {
     const saved = this.match(method, path);
     if (saved) {
       return {
@@ -99,36 +94,6 @@ export class RedirectedResponseService implements OnModuleInit {
         source: 'saved',
       };
     }
-
-    const pathOnly = path.split('?')[0];
-    if (!pathOnly.includes('/api/kubernetes/') && !pathOnly.startsWith('/api/kubernetes')) {
-      return null;
-    }
-
-    const m = method.toUpperCase();
-    if (m === 'GET') {
-      const body = this.buildDefaultGetBody(pathOnly, query);
-      if (body) {
-        return { status: 200, body, source: 'default' };
-      }
-    }
-
-    if (m === 'POST' || m === 'PUT' || m === 'PATCH') {
-      return {
-        status: m === 'POST' ? 201 : 200,
-        body: this.buildDefaultWriteBody(pathOnly, m),
-        source: 'default',
-      };
-    }
-
-    if (m === 'DELETE') {
-      return { status: 200, body: { status: 'Success' }, source: 'default' };
-    }
-
-    if (m === 'OPTIONS') {
-      return { status: 204, body: null, source: 'default' };
-    }
-
     return null;
   }
 
@@ -193,7 +158,7 @@ export class RedirectedResponseService implements OnModuleInit {
     rewrittenUrl?: string;
     intercepted?: boolean;
   }): RedirectedResponse | null {
-    if (!this.autoCapture || entry.intercepted !== true) return null;
+    if (!this.isAutoCaptureEnabled() || entry.intercepted !== true) return null;
     const path = entry.rewrittenUrl
       ? new URL(entry.rewrittenUrl, 'http://localhost').pathname
       : entry.path;
@@ -207,86 +172,9 @@ export class RedirectedResponseService implements OnModuleInit {
     });
   }
 
-  private buildDefaultGetBody(pathOnly: string, _query?: Record<string, string>): unknown | null {
-    const namespacedGet = pathOnly.match(
-      /^\/api\/kubernetes\/apis\/([^/]+)\/([^/]+)\/namespaces\/([^/]+)\/([^/]+)\/([^/]+)$/,
-    );
-    if (namespacedGet) {
-      const [, group, version, namespace, plural, name] = namespacedGet;
-      const apiVersion = `${group}/${version}`;
-      const kind = pluralToKind(plural);
-      return {
-        apiVersion,
-        kind,
-        metadata: {
-          name,
-          namespace,
-          uid: `mock-${name}`,
-          resourceVersion: '1',
-          creationTimestamp: new Date().toISOString(),
-        },
-        spec: {},
-        status: {},
-      };
-    }
-
-    const namespacedList = pathOnly.match(
-      /^\/api\/kubernetes\/apis\/([^/]+)\/([^/]+)\/namespaces\/([^/]+)\/([^/]+)$/,
-    );
-    if (namespacedList) {
-      const [, group, version, , plural] = namespacedList;
-      const apiVersion = `${group}/${version}`;
-      const kind = pluralToKind(plural);
-      return {
-        kind: `${kind}List`,
-        apiVersion,
-        metadata: { resourceVersion: '1' },
-        items: [],
-      };
-    }
-
-    const clusterList = pathOnly.match(
-      /^\/api\/kubernetes\/apis\/([^/]+)\/([^/]+)\/([^/]+)$/,
-    );
-    if (!clusterList) return null;
-
-    const [, group, version, plural] = clusterList;
-    const apiVersion = `${group}/${version}`;
-    const kind = pluralToKind(plural);
-    return {
-      kind: `${kind}List`,
-      apiVersion,
-      metadata: { resourceVersion: '1' },
-      items: [],
-    };
-  }
-
-  private buildDefaultWriteBody(pathOnly: string, method: string): unknown {
-    const apisMatch = pathOnly.match(
-      /^\/api\/kubernetes\/apis\/([^/]+)\/([^/]+)\/namespaces\/([^/]+)\/([^/]+)(?:\/([^/]+))?$/,
-    );
-    if (apisMatch) {
-      const [, group, version, namespace, plural, name] = apisMatch;
-      const kind = pluralToKind(plural);
-      return {
-        apiVersion: `${group}/${version}`,
-        kind,
-        metadata: {
-          name: name || `mock-${Date.now()}`,
-          namespace,
-          resourceVersion: '1',
-          creationTimestamp: new Date().toISOString(),
-        },
-        spec: {},
-      };
-    }
-    return { status: method === 'POST' ? 'Created' : 'Updated' };
-  }
-
   private load(): void {
     try {
-      if (!fs.existsSync(this.filePath)) return;
-      const raw = JSON.parse(fs.readFileSync(this.filePath, 'utf8'));
+      const raw = this.mockConfig.readJsonFile<RedirectedResponse[]>('response-handlers');
       this.handlers = Array.isArray(raw) ? raw : [];
     } catch {
       this.handlers = [];
@@ -300,9 +188,11 @@ export class RedirectedResponseService implements OnModuleInit {
     try {
       const legacy = JSON.parse(fs.readFileSync(legacyPath, 'utf8'));
       if (!Array.isArray(legacy)) return;
+      let added = 0;
       for (const o of legacy) {
         const pattern = o.pathPattern as string;
         if (!pattern || this.handlers.some((h) => h.pathPattern === pattern)) continue;
+        added += 1;
         this.handlers.push({
           id: o.id || `rh-legacy-${this.handlers.length}`,
           method: o.method,
@@ -317,32 +207,15 @@ export class RedirectedResponseService implements OnModuleInit {
           updatedAt: o.updatedAt || new Date().toISOString(),
         });
       }
+      if (added > 0) this.save();
     } catch {
       /* ignore */
     }
   }
 
   private save(): void {
-    const dir = path.dirname(this.filePath);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(this.filePath, JSON.stringify(this.handlers, null, 2));
+    this.mockConfig.writeJsonFile('response-handlers', this.handlers);
   }
 }
 
-function pathToRegex(pattern: string): RegExp {
-  const parts = pattern.split('*').map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return new RegExp('^' + parts.join('.*') + '$');
-}
-
-/** Path pattern used when saving handlers from traffic (exact path, no query). */
-export function normalizePathPattern(path: string): string {
-  return path.split('?')[0];
-}
-
-function pluralToKind(plural: string): string {
-  if (plural === 'drpolicies') return 'DRPolicy';
-  if (plural.endsWith('ies')) return plural.charAt(0).toUpperCase() + plural.slice(1, -3) + 'y';
-  if (plural.endsWith('ses')) return plural.charAt(0).toUpperCase() + plural.slice(1, -2);
-  if (plural.endsWith('s')) return plural.charAt(0).toUpperCase() + plural.slice(1, -1);
-  return plural.charAt(0).toUpperCase() + plural.slice(1);
-}
+export { normalizePathPattern } from '../../common/path-match';

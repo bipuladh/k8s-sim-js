@@ -1,16 +1,12 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import * as fs from 'fs';
-import * as path from 'path';
 import { EndpointOverride } from '../types';
+import { MockConfigService } from './mock-config.service';
 
 @Injectable()
 export class EndpointOverrideService implements OnModuleInit {
   private overrides: EndpointOverride[] = [];
-  private readonly filePath: string;
 
-  constructor() {
-    this.filePath = path.join(process.cwd(), 'data', 'endpoint-overrides.json');
-  }
+  constructor(private readonly mockConfig: MockConfigService) {}
 
   onModuleInit(): void {
     this.load();
@@ -68,8 +64,7 @@ export class EndpointOverrideService implements OnModuleInit {
 
   private load(): void {
     try {
-      if (!fs.existsSync(this.filePath)) return;
-      const raw = JSON.parse(fs.readFileSync(this.filePath, 'utf8'));
+      const raw = this.mockConfig.readJsonFile<EndpointOverride[]>('endpoint-overrides');
       this.overrides = Array.isArray(raw) ? raw : [];
     } catch {
       this.overrides = [];
@@ -77,9 +72,7 @@ export class EndpointOverrideService implements OnModuleInit {
   }
 
   private save(): void {
-    const dir = path.dirname(this.filePath);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(this.filePath, JSON.stringify(this.overrides, null, 2));
+    this.mockConfig.writeJsonFile('endpoint-overrides', this.overrides);
   }
 }
 

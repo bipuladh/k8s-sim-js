@@ -1,5 +1,7 @@
 .PHONY: help install build start stop restart logs test clean dev scale-test cli
 
+COMPOSE := ./scripts/compose.sh
+
 help: ## Show this help message
 	@echo "K8s Fake API Server v2.0 - Available commands:"
 	@echo ""
@@ -14,17 +16,17 @@ build: ## Build the application (server + CLI)
 dev: ## Run in development mode
 	npm run start:dev
 
-start: ## Start the server with Docker
-	docker-compose up -d
+start: ## Start the server with Podman
+	$(COMPOSE) up -d
 	@echo "Server starting... wait a few seconds then run 'make test'"
 
 stop: ## Stop the server
-	docker-compose down
+	$(COMPOSE) down
 
 restart: stop start ## Restart the server
 
 logs: ## View server logs
-	docker-compose logs -f
+	$(COMPOSE) logs -f
 
 test: ## Run API tests
 	./test-api.sh
@@ -45,15 +47,15 @@ example-autoscaler: ## Try autoscaler example
 
 # Scaling
 scale-test: ## Start with high resource counts for scale testing
-	NUM_PODS=5000 NUM_DEPLOYMENTS=1000 NUM_SERVICES=1000 NUM_NODES=50 docker-compose up -d
+	NUM_PODS=5000 NUM_DEPLOYMENTS=1000 NUM_SERVICES=1000 NUM_NODES=50 $(COMPOSE) up -d
 	@echo "Scale test mode: 5000 pods, 1000 deployments, 1000 services, 50 nodes"
 
 medium-scale: ## Start with medium resource counts
-	NUM_PODS=1000 NUM_DEPLOYMENTS=200 NUM_SERVICES=200 NUM_NODES=20 docker-compose up -d
+	NUM_PODS=1000 NUM_DEPLOYMENTS=200 NUM_SERVICES=200 NUM_NODES=20 $(COMPOSE) up -d
 	@echo "Medium scale mode: 1000 pods, 200 deployments, 200 services, 20 nodes"
 
 clean: ## Clean up containers and build artifacts
-	docker-compose down -v
+	$(COMPOSE) down -v
 	rm -rf node_modules dist
 
 rebuild: clean install build ## Clean and rebuild everything

@@ -6,9 +6,13 @@ echo "🚀 K8s Fake API Server - Quick Start"
 echo "======================================"
 echo ""
 
-# Check if docker-compose is installed
-if ! command -v docker-compose &> /dev/null; then
-    echo "❌ docker-compose is not installed. Please install it first."
+COMPOSE_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/scripts/compose.sh"
+if ! command -v podman &> /dev/null; then
+    echo "❌ podman is not installed. Install with: brew install podman podman-compose"
+    exit 1
+fi
+if ! command -v podman-compose &> /dev/null && ! podman compose version &> /dev/null 2>&1; then
+    echo "❌ podman-compose is not installed. Install with: brew install podman-compose"
     exit 1
 fi
 
@@ -75,7 +79,7 @@ echo ""
 
 # Start the server
 echo "🔧 Starting K8s Fake API Server..."
-docker-compose up -d
+"$COMPOSE_SCRIPT" up -d
 
 # Wait for server to be ready
 echo "⏳ Waiting for server to be ready..."
@@ -94,10 +98,10 @@ if curl -s http://localhost:8443/api/v1/namespaces > /dev/null 2>&1; then
     echo "  curl http://localhost:8443/api/v1/nodes"
     echo "  curl http://localhost:8443/api/apis/apps/v1/deployments"
     echo ""
-    echo "To view logs:  docker-compose logs -f"
-    echo "To stop:       docker-compose down"
+    echo "To view logs:  ./scripts/compose.sh logs -f"
+    echo "To stop:       ./scripts/compose.sh down"
 else
     echo ""
     echo "⚠️  Server may still be starting. Check logs with:"
-    echo "   docker-compose logs -f"
+    echo "   ./scripts/compose.sh logs -f"
 fi

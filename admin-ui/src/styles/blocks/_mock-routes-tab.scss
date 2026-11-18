@@ -1,0 +1,84 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.mock-routes-tab {
+  &__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  &__heading {
+    margin: 1.5rem 0 0.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+
+    &:first-of-type {
+      margin-top: 0;
+    }
+  }
+
+  &__sub {
+    font-weight: 400;
+    color: $muted;
+    font-size: 0.85rem;
+  }
+
+  &__card {
+    @include surface-card;
+
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+
+    h3 {
+      margin: 0 0 0.5rem;
+      font-size: 0.95rem;
+      font-family: $mono;
+    }
+  }
+
+  &__card-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  &__meta {
+    color: $muted;
+    font-size: 0.8rem;
+  }
+
+  &__route-status {
+    margin: 0.35rem 0 0.5rem;
+    font-size: 0.8rem;
+
+    &--ok {
+      color: $success;
+    }
+
+    &--warn {
+      color: $warn;
+    }
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+
+    th,
+    td {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid $border;
+    }
+
+    code {
+      font-family: $mono;
+      font-size: 0.8rem;
+    }
+  }
+}

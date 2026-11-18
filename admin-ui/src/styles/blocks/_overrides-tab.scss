@@ -1,0 +1,36 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.overrides-tab {
+  &__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  &__card {
+    @include surface-card;
+
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+
+    h3 {
+      margin: 0 0 0.5rem;
+      font-size: 0.95rem;
+      font-family: $mono;
+    }
+  }
+
+  &__card-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  &__meta {
+    color: $muted;
+    font-size: 0.8rem;
+  }
+}

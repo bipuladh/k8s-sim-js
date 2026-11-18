@@ -1,0 +1,28 @@
+@use 'variables' as *;
+@use 'blocks/admin-page';
+@use 'blocks/traffic-tab';
+@use 'blocks/traffic-row';
+@use 'blocks/mock-routes-tab';
+@use 'blocks/overrides-tab';
+@use 'blocks/traffic-routing-tab';
+@use 'blocks/operator-mocks-tab';
+
+body {
+  margin: 0;
+  font-family: $font;
+  background: $bg;
+  color: $text;
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.pf-v5-c-page {
+  --pf-v5-global--BackgroundColor--100: #{$bg};
+  --pf-v5-global--BackgroundColor--200: #{$surface};
+  --pf-v5-global--Color--100: #{$text};
+  --pf-v5-global--Color--200: #{$muted};
+  --pf-v5-global--BorderColor--100: #{$border};
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "preset-openshift-console",
+    "sourcePattern": "*/api/kubernetes/*",
+    "targetUrl": "http://localhost:8444",
+    "protocols": ["https"]
+  },
+  {
+    "id": "preset-local-dev-9000",
+    "sourcePattern": "http://localhost:9000/api/kubernetes/*",
+    "targetUrl": "http://localhost:8444",
+    "protocols": ["https"]
+  }
+]

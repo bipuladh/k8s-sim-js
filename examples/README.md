@@ -6,7 +6,7 @@ This directory contains example CRDs and controllers to demonstrate the new feat
 
 1. Start the server:
 ```bash
-docker-compose up -d
+./scripts/compose.sh up -d
 ```
 
 2. Apply a CRD:
@@ -21,7 +21,7 @@ npm run cli -- controller:register examples/database-controller.js
 
 4. Watch the controller work:
 ```bash
-docker-compose logs -f
+./scripts/compose.sh logs -f
 ```
 
 5. List custom resources:
@@ -82,7 +82,7 @@ npm run cli -- get autoscalers -n default
 npm run cli -- controller:trigger autoscaler-controller
 
 # View logs
-docker-compose logs -f | grep AutoScaler
+./scripts/compose.sh logs -f | grep AutoScaler
 ```
 
 ## Creating Your Own

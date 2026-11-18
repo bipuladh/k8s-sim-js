@@ -22,7 +22,7 @@ The extension installs an **admin bridge** on `localhost:8443` so the dashboard 
 
 ## Redirect rules
 
-Rules live in `chrome.storage.local` and can be synced from the server (`data/redirect-rules.json`).
+Rules live in `chrome.storage.local` and can be synced from the server (`config/redirect-rules.json`).
 
 - **Source pattern**: wildcard URL, e.g. `*/api/kubernetes/*`, `*/apis/*`
 - **Target URL**: usually `http://localhost:8443`

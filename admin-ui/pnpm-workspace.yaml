@@ -1,0 +1,10 @@
+packages:
+  - '.'
+
+autoInstallPeers: true
+minimumReleaseAge: 0
+
+allowBuilds:
+  esbuild: true
+  '@parcel/watcher': true
+  unrs-resolver: true

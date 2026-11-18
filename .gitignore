@@ -11,8 +11,14 @@ data/*
 !data/examples/
 !data/README.md
 
+# Mock admin config (local routes/handlers; keep examples)
+config/*
+!config/examples/
+!config/README.md
+
 # Browser extension build artifacts
 browser-extension/dist/
 browser-extension/build/
 browser-extension/*.zip
 browser-extension/icons/*.png
+admin-ui/package-lock.json

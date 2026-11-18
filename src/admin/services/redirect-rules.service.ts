@@ -1,23 +1,17 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import * as fs from 'fs';
-import * as path from 'path';
 import { RedirectRule } from '../types';
-
-const DEFAULT_TARGET = 'http://localhost:8444';
+import { MockConfigService } from './mock-config.service';
 
 @Injectable()
 export class RedirectRulesService implements OnModuleInit {
   private rules: RedirectRule[] = [];
-  private readonly filePath: string;
 
-  constructor() {
-    this.filePath = path.join(process.cwd(), 'data', 'redirect-rules.json');
-  }
+  constructor(private readonly mockConfig: MockConfigService) {}
 
   onModuleInit(): void {
     this.load();
     if (this.rules.length === 0) {
-      this.rules = defaultRules();
+      this.rules = defaultRules(this.mockConfig.getDefaultRedirectTarget());
       this.save();
     }
   }
@@ -27,10 +21,11 @@ export class RedirectRulesService implements OnModuleInit {
   }
 
   replaceAll(rules: RedirectRule[]): RedirectRule[] {
+    const target = this.mockConfig.getDefaultRedirectTarget();
     this.rules = rules.map((r) => ({
       id: r.id || `r-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       sourcePattern: normalizeSourcePattern(r.sourcePattern),
-      targetUrl: r.targetUrl || DEFAULT_TARGET,
+      targetUrl: r.targetUrl || target,
       protocols: r.protocols?.length ? r.protocols : ['https'],
     }));
     this.save();
@@ -38,11 +33,12 @@ export class RedirectRulesService implements OnModuleInit {
   }
 
   upsert(rule: RedirectRule): RedirectRule {
+    const target = this.mockConfig.getDefaultRedirectTarget();
     const idx = this.rules.findIndex((r) => r.id === rule.id);
     const item: RedirectRule = {
       id: rule.id || `r-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       sourcePattern: normalizeSourcePattern(rule.sourcePattern),
-      targetUrl: rule.targetUrl || DEFAULT_TARGET,
+      targetUrl: rule.targetUrl || target,
       protocols: rule.protocols?.length ? rule.protocols : ['https'],
     };
     if (idx >= 0) this.rules[idx] = item;
@@ -58,20 +54,17 @@ export class RedirectRulesService implements OnModuleInit {
 
   private load(): void {
     try {
-      if (!fs.existsSync(this.filePath)) return;
-      const raw = JSON.parse(fs.readFileSync(this.filePath, 'utf8')) as RedirectRule[];
-      if (!Array.isArray(raw)) {
-        this.rules = [];
-        return;
-      }
+      const raw = this.mockConfig.readJsonFile<RedirectRule[]>('redirect-rules');
+      if (!raw || !Array.isArray(raw)) return;
       let changed = false;
+      const target = this.mockConfig.getDefaultRedirectTarget();
       this.rules = raw.map((r) => {
         const sourcePattern = normalizeSourcePattern(r.sourcePattern);
         if (sourcePattern !== r.sourcePattern) changed = true;
         return {
           ...r,
           sourcePattern,
-          targetUrl: r.targetUrl || DEFAULT_TARGET,
+          targetUrl: r.targetUrl || target,
         };
       });
       if (changed) this.save();
@@ -81,13 +74,10 @@ export class RedirectRulesService implements OnModuleInit {
   }
 
   private save(): void {
-    const dir = path.dirname(this.filePath);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(this.filePath, JSON.stringify(this.rules, null, 2));
+    this.mockConfig.writeJsonFile('redirect-rules', this.rules);
   }
 }
 
-/** Path-only patterns (e.g. /api/kubernetes/...) must be wildcards to match full page URLs. */
 function normalizeSourcePattern(pattern: string): string {
   const p = pattern.trim();
   if (p.startsWith('/') && !p.includes('*')) {
@@ -96,24 +86,24 @@ function normalizeSourcePattern(pattern: string): string {
   return p;
 }
 
-function defaultRules(): RedirectRule[] {
+function defaultRules(targetUrl: string): RedirectRule[] {
   return [
     {
       id: 'preset-openshift-console',
       sourcePattern: '*/api/kubernetes/*',
-      targetUrl: DEFAULT_TARGET,
+      targetUrl,
       protocols: ['https'],
     },
     {
       id: 'preset-local-dev-9000',
       sourcePattern: 'http://localhost:9000/api/kubernetes/*',
-      targetUrl: DEFAULT_TARGET,
+      targetUrl,
       protocols: ['https'],
     },
     {
       id: 'preset-apis',
       sourcePattern: '*/apis/*',
-      targetUrl: DEFAULT_TARGET,
+      targetUrl,
       protocols: ['https'],
     },
   ];

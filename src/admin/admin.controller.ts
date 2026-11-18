@@ -13,19 +13,35 @@ import { TrafficLogService } from './services/traffic-log.service';
 import { EndpointOverrideService } from './services/endpoint-override.service';
 import { RedirectedResponseService } from './services/redirected-response.service';
 import { RedirectRulesService } from './services/redirect-rules.service';
-import { OcBridgeService } from './services/oc-bridge.service';
-import { EndpointOverride, RedirectedResponse, RedirectRule, TrafficEntry } from './types';
+import { MockConfigService } from './services/mock-config.service';
+import { TrafficRoutingService } from './services/traffic-routing.service';
+import { ClusterClientService } from './services/cluster-client.service';
+import { SchemaRegistryService } from './services/schema-registry.service';
+import { MockGeneratorService } from './services/mock-generator.service';
+import {
+  EndpointOverride,
+  MockAdminSettings,
+  MockSeedRequest,
+  RedirectedResponse,
+  RedirectRule,
+  TrafficEntry,
+  TrafficRouteRule,
+} from './types';
 
 @Controller('admin')
 export class AdminController {
   private extensionLastSeen?: string;
 
   constructor(
+    private readonly mockConfig: MockConfigService,
     private readonly traffic: TrafficLogService,
     private readonly overrides: EndpointOverrideService,
     private readonly redirectedResponses: RedirectedResponseService,
     private readonly redirectRules: RedirectRulesService,
-    private readonly ocBridge: OcBridgeService,
+    private readonly trafficRouting: TrafficRoutingService,
+    private readonly cluster: ClusterClientService,
+    private readonly schemaRegistry: SchemaRegistryService,
+    private readonly mockGenerator: MockGeneratorService,
   ) {}
 
   @Get('status')
@@ -43,6 +59,98 @@ export class AdminController {
   extensionHeartbeat() {
     this.extensionLastSeen = new Date().toISOString();
     return { ok: true, lastSeen: this.extensionLastSeen };
+  }
+
+  @Get('config')
+  getConfig() {
+    return this.mockConfig.getPersistedState();
+  }
+
+  @Get('settings')
+  getSettings() {
+    return this.mockConfig.getSettings();
+  }
+
+  @Put('settings')
+  updateSettings(@Body() body: Partial<MockAdminSettings>) {
+    return this.mockConfig.updateSettings(body);
+  }
+
+  @Get('cluster/status')
+  getClusterStatus() {
+    return this.cluster.getStatus();
+  }
+
+  @Get('schemas/discover')
+  async discoverSchemas(
+    @Query('search') search?: string,
+    @Query('group') group?: string,
+  ) {
+    const result = await this.cluster.listCrds(search, group);
+    const imported = new Set(this.schemaRegistry.list().map((e) => e.name));
+    return {
+      items: result.items.map((i) => ({ ...i, imported: imported.has(i.name) })),
+      total: result.total,
+    };
+  }
+
+  @Get('schemas/registry')
+  listSchemaRegistry() {
+    return { entries: this.schemaRegistry.list() };
+  }
+
+  @Post('schemas/import')
+  async importSchemas(@Body() body: { crdNames: string[] }) {
+    const imported = await this.schemaRegistry.importFromCluster(body.crdNames ?? []);
+    return { imported };
+  }
+
+  @Delete('schemas/registry/:name')
+  removeSchema(@Param('name') name: string) {
+    const ok = this.schemaRegistry.remove(name);
+    return { ok };
+  }
+
+  @Post('mock-seed')
+  mockSeed(@Body() body: MockSeedRequest) {
+    const result = this.mockGenerator.seed(body);
+    return {
+      ...result,
+      kind: body.kind,
+      namespace: body.namespace,
+    };
+  }
+
+  @Delete('mock-seed')
+  cleanupMockSeed() {
+    const removed = this.mockGenerator.cleanupManaged();
+    return { removed };
+  }
+
+  @Get('traffic-routing')
+  listTrafficRouting() {
+    return { rules: this.trafficRouting.list() };
+  }
+
+  @Put('traffic-routing')
+  replaceTrafficRouting(@Body() body: { rules: TrafficRouteRule[] }) {
+    return { rules: this.trafficRouting.replaceAll(body.rules ?? []) };
+  }
+
+  @Post('traffic-routing')
+  upsertTrafficRouting(@Body() body: TrafficRouteRule) {
+    return this.trafficRouting.upsert(body);
+  }
+
+  @Delete('traffic-routing/:id')
+  deleteTrafficRouting(@Param('id') id: string) {
+    this.trafficRouting.delete(id);
+    return { ok: true };
+  }
+
+  @Post('traffic-routing/reset')
+  resetTrafficRouting() {
+    return { rules: this.trafficRouting.resetDefaults() };
   }
 
   @Get('traffic')
@@ -102,7 +210,7 @@ export class AdminController {
       description?: string;
     },
   ) {
-    const item = this.overrides.create({
+    return this.overrides.create({
       method: body.method,
       pathPattern: body.pathPattern,
       status: body.status,
@@ -111,7 +219,6 @@ export class AdminController {
       enabled: body.enabled ?? true,
       description: body.description,
     });
-    return item;
   }
 
   @Put('overrides/:id')
@@ -270,10 +377,5 @@ export class AdminController {
   deleteRedirectRule(@Param('id') id: string) {
     this.redirectRules.delete(id);
     return { ok: true };
-  }
-
-  @Post('oc/sync')
-  async ocSync(@Body() body: { namespace?: string }) {
-    return this.ocBridge.sync(body?.namespace || 'default');
   }
 }

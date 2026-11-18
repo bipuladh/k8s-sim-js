@@ -49,12 +49,7 @@ async function bootstrap() {
   const displayHost = host === '0.0.0.0' ? 'localhost' : host;
   console.log(`🚀 Mock K8s API Server is running on http://${displayHost}:${port}/api`);
   console.log(`📋 Admin dashboard: http://${displayHost}:${port}/admin`);
-  console.log(`📊 Resources loaded:`);
-  console.log(`   - Namespaces: ${configService.get('NUM_NAMESPACES', 5)}`);
-  console.log(`   - Nodes: ${configService.get('NUM_NODES', 10)}`);
-  console.log(`   - Pods: ${configService.get('NUM_PODS', 100)}`);
-  console.log(`   - Deployments: ${configService.get('NUM_DEPLOYMENTS', 50)}`);
-  console.log(`   - Services: ${configService.get('NUM_SERVICES', 50)}`);
+  console.log('📊 Ready: redirect handlers + in-memory CR store (see /admin)');
 }
 
 bootstrap();

@@ -315,7 +315,7 @@ npm run cli -- apply -f examples/complete-app.yaml
 
 # Wait 10 seconds
 # Watch the magic happen
-docker-compose logs -f | grep Controller
+./scripts/compose.sh logs -f | grep Controller
 
 # Check everything
 npm run cli -- get all -n myapp
@@ -338,7 +338,7 @@ npm run cli -- get service -n myapp -o json | jq '.items[].status'
 
 ```bash
 # Watch controller logs
-docker-compose logs -f | grep "\[.*Controller\]"
+./scripts/compose.sh logs -f | grep "\[.*Controller\]"
 
 # You'll see:
 # [Deployment Controller] Scaling up my-web-app: creating 5 pod(s)

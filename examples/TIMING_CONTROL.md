@@ -164,13 +164,13 @@ npm run cli -- hook:create examples/hooks/gradual-allocation.js \
   --name allocate --resource Pod --phase pre-create --type mutating
 
 # Restart server to apply env vars
-docker-compose restart
+./scripts/compose.sh restart
 
 # Create deployment
 npm run cli -- apply -f examples/deployment-cascade.yaml
 
 # Watch the timing!
-docker-compose logs -f
+./scripts/compose.sh logs -f
 ```
 
 **What happens:**
@@ -259,7 +259,7 @@ module.exports = async function(resource, context) {
 1. **Use console.log** - Track progress in server logs
 2. **Combine with jitter** - Make delays more realistic
 3. **Test incrementally** - Start with small delays
-4. **Watch logs** - `docker-compose logs -f`
+4. **Watch logs** - `./scripts/compose.sh logs -f`
 5. **Profile timing** - Measure end-to-end creation time
 
 ## Configuration Reference
