@@ -14,7 +14,7 @@ function checkServer() {
       statusEl.textContent = `✅ Connected to ${response.url}`;
       statusEl.className = 'status connected';
     } else {
-      statusEl.textContent = '❌ Server not running (check .env API_PORT)';
+      statusEl.textContent = '❌ Server not running (see .env API_PORT, default 8444)';
       statusEl.className = 'status disconnected';
     }
   });

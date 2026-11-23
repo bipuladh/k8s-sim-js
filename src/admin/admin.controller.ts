@@ -18,6 +18,7 @@ import { TrafficRoutingService } from './services/traffic-routing.service';
 import { ClusterClientService } from './services/cluster-client.service';
 import { SchemaRegistryService } from './services/schema-registry.service';
 import { MockGeneratorService } from './services/mock-generator.service';
+import { StateMachineService, StateMachineDefinition } from '../kubernetes/services/state-machine.service';
 import {
   EndpointOverride,
   MockAdminSettings,
@@ -42,6 +43,7 @@ export class AdminController {
     private readonly cluster: ClusterClientService,
     private readonly schemaRegistry: SchemaRegistryService,
     private readonly mockGenerator: MockGeneratorService,
+    private readonly stateMachines: StateMachineService,
   ) {}
 
   @Get('status')
@@ -377,5 +379,23 @@ export class AdminController {
   deleteRedirectRule(@Param('id') id: string) {
     this.redirectRules.delete(id);
     return { ok: true };
+  }
+
+  // --- State Machines ---
+
+  @Get('state-machines')
+  listStateMachines() {
+    return { items: this.stateMachines.getDefinitions() };
+  }
+
+  @Post('state-machines')
+  addStateMachine(@Body() body: Omit<StateMachineDefinition, 'id'>) {
+    return this.stateMachines.addDefinition(body);
+  }
+
+  @Delete('state-machines/:id')
+  deleteStateMachine(@Param('id') id: string) {
+    const removed = this.stateMachines.removeDefinition(id);
+    return { ok: removed };
   }
 }

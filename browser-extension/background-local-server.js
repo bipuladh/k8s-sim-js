@@ -3,7 +3,7 @@
  * Tracks intercepted requests (actual interception done by content script)
  */
 
-const LOCAL_SERVER = 'http://localhost:8443';
+const LOCAL_SERVER = 'http://localhost:8444';
 const MAX_REQUESTS = 100; // Keep last 100 requests
 
 console.log('[K8s Mock] Background script loaded - Local Server Mode');
@@ -16,7 +16,7 @@ let interceptedRequests = [];
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.type === 'checkServer') {
     // Check if local server is running
-    fetch(`${LOCAL_SERVER}/api/v1/namespaces`)
+    fetch(`${LOCAL_SERVER}/api/admin/status`)
       .then(response => {
         sendResponse({ available: response.ok, url: LOCAL_SERVER });
       })
@@ -42,6 +42,34 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return true;
   }
   
+  if (request.type === 'addInterceptPath') {
+    chrome.storage.local.get(['interceptPaths'], (result) => {
+      const paths = result.interceptPaths || [];
+      if (!paths.includes(request.path)) {
+        paths.push(request.path);
+        chrome.storage.local.set({ interceptPaths: paths });
+      }
+      sendResponse({ paths });
+    });
+    return true;
+  }
+
+  if (request.type === 'removeInterceptPath') {
+    chrome.storage.local.get(['interceptPaths'], (result) => {
+      const paths = (result.interceptPaths || []).filter(p => p !== request.path);
+      chrome.storage.local.set({ interceptPaths: paths });
+      sendResponse({ paths });
+    });
+    return true;
+  }
+
+  if (request.type === 'getInterceptPaths') {
+    chrome.storage.local.get(['interceptPaths'], (result) => {
+      sendResponse({ paths: result.interceptPaths || [] });
+    });
+    return true;
+  }
+
   if (request.type === 'trackRequest') {
     // Track request from content script
     const requestInfo = {

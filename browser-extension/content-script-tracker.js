@@ -1,27 +1,36 @@
 // Content script running in ISOLATED world to forward tracking data
 (function() {
-  console.log('[K8s Mock Tracker] Listening for intercepted requests...');
+  // Push intercept paths from chrome.storage into MAIN world
+  function pushInterceptPaths() {
+    chrome.storage.local.get(['interceptPaths'], (result) => {
+      const paths = result.interceptPaths || [];
+      window.dispatchEvent(new CustomEvent('k8s-mock-intercept-paths', {
+        detail: { paths }
+      }));
+    });
+  }
 
-  // Listen for request tracking events from MAIN world
+  pushInterceptPaths();
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.interceptPaths) {
+      window.dispatchEvent(new CustomEvent('k8s-mock-intercept-paths', {
+        detail: { paths: changes.interceptPaths.newValue || [] }
+      }));
+    }
+  });
+
+  // Forward request tracking events to background
   window.addEventListener('k8s-mock-request', (event) => {
-    const detail = event.detail;
-    
-    console.log('[K8s Mock Tracker] Request intercepted:', detail.originalUrl);
-    
-    // Forward to background script
     chrome.runtime.sendMessage({
       type: 'trackRequest',
-      originalUrl: detail.originalUrl,
-      rewrittenUrl: detail.rewrittenUrl,
-      method: detail.method
-    }, (response) => {
+      originalUrl: event.detail.originalUrl,
+      rewrittenUrl: event.detail.rewrittenUrl,
+      method: event.detail.method
+    }, () => {
       if (chrome.runtime.lastError) {
-        // Extension context invalidated or background script not responding
-        console.warn('[K8s Mock Tracker] Could not send request tracking:', chrome.runtime.lastError.message);
+        console.warn('[K8s Mock Tracker]', chrome.runtime.lastError.message);
       }
     });
   });
-
-  console.log('[K8s Mock Tracker] ✅ Tracker ready');
 })();
-
