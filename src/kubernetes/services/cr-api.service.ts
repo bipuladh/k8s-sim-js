@@ -1,135 +1,316 @@
 import { Injectable } from '@nestjs/common';
 import { DataService } from './data.service';
+import { WatchService } from './watch.service';
 import { CustomResource } from '../../types';
-import { pluralToKind } from '../../common/path-match';
+import { pluralToKind, deepMerge } from '../../common/path-match';
 
 export interface CrApiResult {
   status: number;
   body: unknown;
 }
 
+interface ParsedPath {
+  group: string;
+  version: string;
+  namespace?: string;
+  plural: string;
+  name?: string;
+  subresource?: string;
+}
+
 @Injectable()
 export class CrApiService {
-  constructor(private readonly dataService: DataService) {}
+  constructor(
+    private readonly dataService: DataService,
+    private readonly watchService: WatchService,
+  ) {}
 
   canHandle(path: string): boolean {
-    return this.parseApisPath(path) !== null;
+    return this.parsePath(path) !== null;
   }
 
   handle(method: string, path: string, body?: unknown): CrApiResult | null {
-    const parsed = this.parseApisPath(path);
+    const parsed = this.parsePath(path);
     if (!parsed) return null;
 
     const m = method.toUpperCase();
     const kind = this.resolveKind(parsed.group, parsed.plural);
-    const apiVersion = `${parsed.group}/${parsed.version}`;
+    const apiVersion = parsed.group ? `${parsed.group}/${parsed.version}` : parsed.version;
+    const rv = this.watchService.currentResourceVersion();
 
-    if (m === 'GET' && parsed.name && parsed.namespace) {
-      const resource = this.dataService.getCustomResource(
-        apiVersion,
-        kind,
-        parsed.name,
-        parsed.namespace,
-      );
-      if (!resource) {
-        return { status: 404, body: { message: `${kind} ${parsed.name} not found` } };
-      }
+    // CRD special handling
+    if (parsed.group === 'apiextensions.k8s.io' && parsed.plural === 'customresourcedefinitions') {
+      return this.handleCRDs(m, parsed, apiVersion, rv);
+    }
+
+    switch (m) {
+      case 'GET':
+        return this.handleGet(parsed, apiVersion, kind, rv);
+      case 'POST':
+        return this.handleCreate(parsed, apiVersion, kind, body);
+      case 'PUT':
+        return this.handleUpdate(parsed, apiVersion, kind, body);
+      case 'PATCH':
+        return this.handlePatch(parsed, apiVersion, kind, body);
+      case 'DELETE':
+        return this.handleDelete(parsed, apiVersion, kind);
+      default:
+        return { status: 405, body: this.statusResponse(405, `Method ${m} not allowed`) };
+    }
+  }
+
+  private handleGet(parsed: ParsedPath, apiVersion: string, kind: string, rv: string): CrApiResult {
+    if (parsed.name) {
+      const resource = this.dataService.getCustomResource(apiVersion, kind, parsed.name, parsed.namespace);
+      if (!resource) return { status: 404, body: this.statusResponse(404, `${kind} "${parsed.name}" not found`) };
       return { status: 200, body: resource };
     }
+    const items = this.dataService.getCustomResources(apiVersion, kind, parsed.namespace);
+    return {
+      status: 200,
+      body: { kind: `${kind}List`, apiVersion, metadata: { resourceVersion: rv }, items },
+    };
+  }
 
-    if (m === 'GET' && parsed.namespace && !parsed.name) {
-      const items = this.dataService.getCustomResources(apiVersion, kind, parsed.namespace);
+  private handleCreate(parsed: ParsedPath, apiVersion: string, kind: string, body: unknown): CrApiResult {
+    const resource = { ...(body || {}) } as CustomResource;
+    resource.apiVersion = apiVersion;
+    resource.kind = kind;
+    resource.metadata = {
+      ...resource.metadata,
+      name: resource.metadata?.name ?? `mock-${Date.now()}`,
+    } as CustomResource['metadata'];
+    if (parsed.namespace) {
+      resource.metadata!.namespace = parsed.namespace;
+    }
+    return { status: 201, body: this.dataService.upsertResource(resource) };
+  }
+
+  private handleUpdate(parsed: ParsedPath, apiVersion: string, kind: string, body: unknown): CrApiResult {
+    if (!parsed.name) return { status: 400, body: this.statusResponse(400, 'name required for update') };
+
+    if (parsed.subresource === 'status') {
+      return this.handleStatusUpdate(parsed, apiVersion, kind, body);
+    }
+
+    const resource = { ...(body || {}) } as CustomResource;
+    resource.apiVersion = apiVersion;
+    resource.kind = kind;
+    resource.metadata = {
+      ...resource.metadata,
+      name: parsed.name,
+    } as CustomResource['metadata'];
+    if (parsed.namespace) resource.metadata!.namespace = parsed.namespace;
+    return { status: 200, body: this.dataService.upsertResource(resource) };
+  }
+
+  private handlePatch(parsed: ParsedPath, apiVersion: string, kind: string, body: unknown): CrApiResult {
+    if (!parsed.name) return { status: 400, body: this.statusResponse(400, 'name required for patch') };
+
+    const existing = this.dataService.getCustomResource(apiVersion, kind, parsed.name, parsed.namespace);
+    if (!existing) return { status: 404, body: this.statusResponse(404, `${kind} "${parsed.name}" not found`) };
+
+    let patched: CustomResource;
+    if (Array.isArray(body)) {
+      patched = applyJsonPatch(existing, body);
+    } else {
+      patched = deepMerge(existing as unknown as Record<string, unknown>, (body || {}) as Record<string, unknown>) as unknown as CustomResource;
+    }
+
+    patched.apiVersion = apiVersion;
+    patched.kind = kind;
+    return { status: 200, body: this.dataService.upsertResource(patched) };
+  }
+
+  private handleDelete(parsed: ParsedPath, apiVersion: string, kind: string): CrApiResult {
+    if (!parsed.name) return { status: 400, body: this.statusResponse(400, 'name required for delete') };
+    const removed = this.dataService.deleteResource(kind, parsed.name, parsed.namespace, apiVersion);
+    if (!removed) return { status: 404, body: this.statusResponse(404, `${kind} "${parsed.name}" not found`) };
+    return {
+      status: 200,
+      body: { kind: 'Status', apiVersion: 'v1', metadata: {}, status: 'Success', code: 200 },
+    };
+  }
+
+  private handleStatusUpdate(parsed: ParsedPath, apiVersion: string, kind: string, body: unknown): CrApiResult {
+    const existing = this.dataService.getCustomResource(apiVersion, kind, parsed.name!, parsed.namespace);
+    if (!existing) return { status: 404, body: this.statusResponse(404, `${kind} "${parsed.name}" not found`) };
+    const update = (body || {}) as CustomResource;
+    existing.status = update.status ?? existing.status;
+    return { status: 200, body: this.dataService.upsertResource(existing) };
+  }
+
+  private handleCRDs(m: string, parsed: ParsedPath, apiVersion: string, rv: string): CrApiResult {
+    if (m === 'GET' && parsed.name) {
+      const crd = this.dataService.getAllCRDs().find((c) => c.metadata?.name === parsed.name);
+      if (!crd) return { status: 404, body: this.statusResponse(404, `CRD "${parsed.name}" not found`) };
+      return { status: 200, body: crd };
+    }
+    if (m === 'GET') {
       return {
         status: 200,
-        body: {
-          kind: `${kind}List`,
-          apiVersion,
-          metadata: { resourceVersion: '1' },
-          items,
-        },
+        body: { kind: 'CustomResourceDefinitionList', apiVersion, metadata: { resourceVersion: rv }, items: this.dataService.getAllCRDs() },
       };
     }
-
-    if (m === 'GET' && !parsed.namespace && !parsed.name) {
-      const items = this.dataService.getCustomResources(apiVersion, kind);
-      return {
-        status: 200,
-        body: {
-          kind: `${kind}List`,
-          apiVersion,
-          metadata: { resourceVersion: '1' },
-          items,
-        },
-      };
-    }
-
-    if ((m === 'POST' || m === 'PUT' || m === 'PATCH') && parsed.namespace) {
-      const resource = (body ?? {}) as CustomResource;
-      resource.apiVersion = apiVersion;
-      resource.kind = kind;
-      resource.metadata = {
-        ...resource.metadata,
-        name: parsed.name ?? resource.metadata?.name ?? `mock-${Date.now()}`,
-        namespace: parsed.namespace,
-      } as CustomResource['metadata'];
-      return { status: m === 'POST' ? 201 : 200, body: this.dataService.upsertResource(resource) };
-    }
-
-    if (m === 'DELETE' && parsed.name && parsed.namespace) {
-      const deleted = this.dataService.deleteResource(
-        kind,
-        parsed.name,
-        parsed.namespace,
-        apiVersion,
-      );
-      if (!deleted) {
-        return { status: 404, body: { message: `${kind} ${parsed.name} not found` } };
-      }
-      return { status: 200, body: { status: 'Success' } };
-    }
-
-    return { status: 405, body: { message: `Method ${method} not supported` } };
+    return { status: 405, body: this.statusResponse(405, 'CRD writes not supported via this endpoint') };
   }
 
   private resolveKind(group: string, plural: string): string {
+    if (!group) {
+      return pluralToKind(plural);
+    }
     const crd = this.dataService
       .getAllCRDs()
       .find((c) => c.spec.group === group && c.spec.names.plural === plural);
     return crd?.spec.names.kind ?? pluralToKind(plural);
   }
 
-  private parseApisPath(path: string): {
-    group: string;
-    version: string;
-    namespace?: string;
-    plural: string;
-    name?: string;
-  } | null {
+  private statusResponse(code: number, message: string) {
+    return {
+      kind: 'Status', apiVersion: 'v1', metadata: {},
+      status: code < 400 ? 'Success' : 'Failure',
+      message, reason: code === 404 ? 'NotFound' : code === 400 ? 'BadRequest' : 'Unknown',
+      code,
+    };
+  }
+
+  private parsePath(path: string): ParsedPath | null {
     const pathOnly = path.split('?')[0];
-    const prefix = '/api/kubernetes/apis/';
-    if (!pathOnly.startsWith(prefix)) return null;
 
-    const rest = pathOnly.slice(prefix.length);
-    const namespacedGet = rest.match(
-      /^([^/]+)\/([^/]+)\/namespaces\/([^/]+)\/([^/]+)\/([^/]+)$/,
-    );
-    if (namespacedGet) {
-      const [, group, version, namespace, plural, name] = namespacedGet;
-      return { group, version, namespace, plural, name };
+    // Extension APIs: /api/kubernetes/apis/{group}/{version}/...
+    const apisPrefix = '/api/kubernetes/apis/';
+    if (pathOnly.startsWith(apisPrefix)) {
+      return this.parseSegments(pathOnly.slice(apisPrefix.length), true);
     }
 
-    const namespacedList = rest.match(/^([^/]+)\/([^/]+)\/namespaces\/([^/]+)\/([^/]+)$/);
-    if (namespacedList) {
-      const [, group, version, namespace, plural] = namespacedList;
-      return { group, version, namespace, plural };
+    // Core API: /api/kubernetes/api/v1/...
+    const corePrefix = '/api/kubernetes/api/v1/';
+    if (pathOnly.startsWith(corePrefix)) {
+      const rest = pathOnly.slice(corePrefix.length);
+      const parsed = this.parseSegments(`core/v1/${rest}`, false);
+      if (parsed) parsed.group = '';
+      return parsed;
     }
 
-    const clusterList = rest.match(/^([^/]+)\/([^/]+)\/([^/]+)$/);
-    if (clusterList) {
-      const [, group, version, plural] = clusterList;
-      return { group, version, plural };
+    return null;
+  }
+
+  private parseSegments(rest: string, hasGroup: boolean): ParsedPath | null {
+    const parts = rest.split('/').filter(Boolean);
+    if (!hasGroup) {
+      // Already prefixed with core/v1, so parts = [core, v1, ...rest]
+    }
+
+    // Namespaced with subresource: group/version/namespaces/ns/plural/name/subresource
+    if (parts.length >= 7 && parts[2] === 'namespaces') {
+      return { group: parts[0], version: parts[1], namespace: parts[3], plural: parts[4], name: parts[5], subresource: parts[6] };
+    }
+    // Namespaced get/put/patch/delete: group/version/namespaces/ns/plural/name
+    if (parts.length === 6 && parts[2] === 'namespaces') {
+      return { group: parts[0], version: parts[1], namespace: parts[3], plural: parts[4], name: parts[5] };
+    }
+    // Namespaced list/post: group/version/namespaces/ns/plural
+    if (parts.length === 5 && parts[2] === 'namespaces') {
+      return { group: parts[0], version: parts[1], namespace: parts[3], plural: parts[4] };
+    }
+    // Cluster-scoped with subresource: group/version/plural/name/subresource
+    if (parts.length === 5 && parts[2] !== 'namespaces') {
+      return { group: parts[0], version: parts[1], plural: parts[2], name: parts[3], subresource: parts[4] };
+    }
+    // Cluster-scoped get: group/version/plural/name
+    if (parts.length === 4) {
+      return { group: parts[0], version: parts[1], plural: parts[2], name: parts[3] };
+    }
+    // Cluster-scoped list: group/version/plural
+    if (parts.length === 3) {
+      return { group: parts[0], version: parts[1], plural: parts[2] };
     }
 
     return null;
   }
 }
+
+// --- JSON Patch (RFC 6902) ---
+
+interface JsonPatchOp {
+  op: string;
+  path: string;
+  value?: unknown;
+  from?: string;
+}
+
+function applyJsonPatch(doc: CustomResource, ops: JsonPatchOp[]): CustomResource {
+  let result = JSON.parse(JSON.stringify(doc));
+  for (const op of ops) {
+    const tokens = parsePointer(op.path);
+    switch (op.op) {
+      case 'add':
+      case 'replace':
+        setAtPath(result, tokens, op.value);
+        break;
+      case 'remove':
+        removeAtPath(result, tokens);
+        break;
+      case 'move': {
+        const val = getAtPath(result, parsePointer(op.from!));
+        removeAtPath(result, parsePointer(op.from!));
+        setAtPath(result, tokens, val);
+        break;
+      }
+      case 'copy': {
+        const val = getAtPath(result, parsePointer(op.from!));
+        setAtPath(result, tokens, JSON.parse(JSON.stringify(val)));
+        break;
+      }
+      case 'test':
+        // no-op for mock — always passes
+        break;
+    }
+  }
+  return result;
+}
+
+function parsePointer(pointer: string): string[] {
+  if (!pointer || pointer === '/') return [];
+  return pointer.slice(1).split('/').map((t) => t.replace(/~1/g, '/').replace(/~0/g, '~'));
+}
+
+function getAtPath(obj: unknown, tokens: string[]): unknown {
+  let cur = obj;
+  for (const t of tokens) {
+    if (cur == null) return undefined;
+    cur = (cur as Record<string, unknown>)[t];
+  }
+  return cur;
+}
+
+function setAtPath(obj: unknown, tokens: string[], value: unknown): void {
+  if (tokens.length === 0) return;
+  let cur = obj as Record<string, unknown>;
+  for (let i = 0; i < tokens.length - 1; i++) {
+    if (cur[tokens[i]] == null) cur[tokens[i]] = {};
+    cur = cur[tokens[i]] as Record<string, unknown>;
+  }
+  const last = tokens[tokens.length - 1];
+  if (last === '-' && Array.isArray(cur)) {
+    cur.push(value);
+  } else {
+    cur[last] = value;
+  }
+}
+
+function removeAtPath(obj: unknown, tokens: string[]): void {
+  if (tokens.length === 0) return;
+  let cur = obj as Record<string, unknown>;
+  for (let i = 0; i < tokens.length - 1; i++) {
+    if (cur[tokens[i]] == null) return;
+    cur = cur[tokens[i]] as Record<string, unknown>;
+  }
+  const last = tokens[tokens.length - 1];
+  if (Array.isArray(cur)) {
+    cur.splice(Number(last), 1);
+  } else {
+    delete cur[last];
+  }
+}
+

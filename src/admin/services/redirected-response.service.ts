@@ -5,13 +5,6 @@ import { RedirectedResponse } from '../types';
 import { MockConfigService } from './mock-config.service';
 import { pathToRegex, normalizePathPattern } from '../../common/path-match';
 
-export interface ResolveResult {
-  status: number;
-  body: unknown;
-  headers?: Record<string, string>;
-  source: 'saved' | 'default' | 'cr-store' | 'passthrough';
-}
-
 @Injectable()
 export class RedirectedResponseService implements OnModuleInit {
   private handlers: RedirectedResponse[] = [];
@@ -81,25 +74,6 @@ export class RedirectedResponseService implements OnModuleInit {
     return null;
   }
 
-  /**
-   * Resolve response for redirected traffic hitting the mock server.
-   */
-  resolve(method: string, path: string, _query?: Record<string, string>): ResolveResult | null {
-    const saved = this.match(method, path);
-    if (saved) {
-      return {
-        status: saved.status,
-        body: saved.body,
-        headers: saved.headers,
-        source: 'saved',
-      };
-    }
-    return null;
-  }
-
-  /**
-   * Save or update a handler from an observed traffic entry (extension redirect).
-   */
   captureFromTraffic(input: {
     method: string;
     path: string;
@@ -217,5 +191,3 @@ export class RedirectedResponseService implements OnModuleInit {
     this.mockConfig.writeJsonFile('response-handlers', this.handlers);
   }
 }
-
-export { normalizePathPattern } from '../../common/path-match';

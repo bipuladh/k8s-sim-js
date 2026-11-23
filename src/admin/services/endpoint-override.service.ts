@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { EndpointOverride } from '../types';
 import { MockConfigService } from './mock-config.service';
+import { pathToRegex } from '../../common/path-match';
 
 @Injectable()
 export class EndpointOverrideService implements OnModuleInit {
@@ -74,9 +75,4 @@ export class EndpointOverrideService implements OnModuleInit {
   private save(): void {
     this.mockConfig.writeJsonFile('endpoint-overrides', this.overrides);
   }
-}
-
-function pathToRegex(pattern: string): RegExp {
-  const parts = pattern.split('*').map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return new RegExp('^' + parts.join('.*') + '$');
 }

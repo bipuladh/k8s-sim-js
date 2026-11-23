@@ -1,83 +1,82 @@
-# K8s Fake API Server
+# K8s Mock API Server
 
-Mock Kubernetes / OpenShift API server (NestJS) with a **browser extension** for redirecting UI traffic and an **admin dashboard** for traffic, endpoint overrides, and redirect rules.
+Mock Kubernetes / OpenShift API server (NestJS) that lets the OpenShift Console boot and function without a real cluster. Includes a browser extension for redirecting UI traffic and an admin dashboard.
 
-## Quick start
+## Quick Start
 
 ```bash
-npm install                # also runs pnpm install in admin-ui (requires pnpm)
-npm run start:dev          # Nest API + admin UI watch build → http://localhost:8443/admin
+npm install
+npm run start:dev          # Nest API + admin UI watch build → http://localhost:8444/admin
 npm run start:dev:api      # API only (no admin rebuild)
-npm run build:admin        # Build admin UI into public/admin/ (pnpm)
-npm run build:extension    # Extension package in browser-extension/build/
 ```
 
-Admin UI uses **pnpm** in [`admin-ui/`](admin-ui/). Optional HMR: `npm run dev:admin` (Vite on :5173). Default dev compiles React into `public/admin/` and Nest serves it on port 8443.
+To run the OpenShift Console against this server:
 
-1. Load the extension: `chrome://extensions` → Developer mode → Load unpacked → `browser-extension/build/`
-2. Open the dashboard: http://localhost:8443/admin (or extension popup → **Open Dashboard**)
-3. Add redirect rules in the dashboard **Redirect rules** tab, then **Push to extension**
-4. Browse your app; matching API calls go to the mock server
+```bash
+./scripts/start-console.sh ../console
+```
 
-## Admin dashboard (`/admin`)
+The bridge connects to `http://localhost:8444/api/kubernetes` and the console loads at `http://localhost:9000`.
 
-Hosted by the NestJS server. Works with the extension via an admin bridge content script on `localhost:8443`.
+## Features
 
-| Tab | Purpose |
-|-----|---------|
-| **Traffic** | All requests hitting the mock server plus extension-proxied calls (method, path, status, bodies) |
-| **Endpoint overrides** | Return fixed JSON for path patterns (`*` wildcards), e.g. `/api/v1/namespaces/*/pods` |
-| **Redirect rules** | URL patterns → mock server; save on server and push to the extension |
-| **API routing** | Per-path routing to handlers vs in-memory operator CR store |
-| **Operator mocks** | Import CRDs from cluster and bulk-seed mock custom resources |
+- **API Discovery** — serves `/api`, `/apis`, and per-group resource lists so the console's discovery layer boots
+- **Full CRUD** — GET, POST, PUT, PATCH (JSON Patch + merge patch), DELETE for any K8s resource
+- **In-memory CR store** — resources stored in memory, seeded from `data/` on startup
+- **WebSocket watch** — real watch protocol (`?watch=true`) with event filtering by apiVersion, kind, namespace
+- **State machines** — YAML-defined lifecycle transitions that simulate operator behavior (e.g., StorageCluster → Progressing → Ready)
+- **Prometheus mock** — `/federate`, `/api/v2/alerts`, `/api/v2/silences` endpoints for console monitoring pages
+- **CRD loading** — CRDs from `data/` are served via the apiextensions API
+- **Traffic routing** — configurable per-path routing to saved handlers, CR store, or fallback
+- **Admin dashboard** — traffic log, endpoint overrides, redirect rules, API routing, operator mocks
+- **Browser extension** — redirects matching requests from web pages to the mock server
 
-Admin API: `http://localhost:8443/api/admin/*` (traffic, responses, redirect-rules, traffic-routing, schemas, mock-seed, cluster status).
+## Persistent Storage
 
-## Operator mocks & API routing
+Resources are loaded from `data/` on startup (JSON and YAML, including multi-document YAML). See [data/README.md](data/README.md).
 
-Use the admin dashboard tabs:
+State machine definitions go in `data/state-machines/*.yaml`. See [data/state-machines/odf-lifecycle.yaml](data/state-machines/odf-lifecycle.yaml) for an example.
 
-| Tab | Purpose |
-|-----|--------|
-| **API routing** | Map path patterns → saved JSON handlers, in-memory CR store, or 404 |
-| **Operator mocks** | Discover CRDs from cluster (`oc login`), import selected types, bulk-seed instances |
+## Configuration
 
-Cluster access runs **on the server** (same kubeconfig as your shell). The browser never sees credentials.
-
-
-## Persistent storage
-
-Optional file-backed resources under `./data`. See [PERSISTENT_STORAGE.md](PERSISTENT_STORAGE.md).
+Environment variables (`.env` file):
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `API_PORT` | `8443` | Server port (use `8444` if another process occupies 8443) |
-| `PERSISTENT_STORAGE_ENABLED` | `false` | Load/save resources from `./data` |
+| `API_PORT` | `8443` | Server port (use `8444` if 8443 is occupied) |
+| `PERSISTENT_STORAGE_ENABLED` | `false` | Load resources from `data/` on startup |
 | `GENERATE_MOCK_DATA` | `true` | Seed random resources on startup |
 
-## Project layout
+## Admin API
+
+Base URL: `http://localhost:8444/api/admin/`
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET/PUT settings` | Admin options |
+| `GET/POST/DELETE traffic-routing` | Per-path routing rules |
+| `GET/POST/DELETE responses` | Saved JSON response handlers |
+| `GET/POST/DELETE overrides` | Endpoint overrides (wildcard patterns) |
+| `GET/POST/DELETE redirect-rules` | Browser extension redirect patterns |
+| `GET/POST/DELETE state-machines` | State machine definitions |
+| `GET traffic` | Traffic log |
+
+## Project Layout
 
 ```
-src/                    NestJS API + admin module
+src/                    NestJS API server
+  kubernetes/           K8s API routes, services (CRUD, watch, state machines, discovery)
+  admin/                Admin dashboard API
 admin-ui/               React admin dashboard (Vite → public/admin/)
-public/admin/           Built admin static assets (served at /admin)
 browser-extension/      Chrome extension (redirect + bridge)
-examples/               Sample CRDs, controllers, hooks
+data/                   Resource files loaded on startup
+config/                 Admin config (routing rules, overrides, settings)
+scripts/                Helper scripts (start-console.sh)
 ```
 
-## Browser extension
+## Browser Extension
 
 See [browser-extension/README.md](browser-extension/README.md).
-
-## Podman (container)
-
-Requires [Podman](https://podman.io/) and [podman-compose](https://github.com/containers/podman-compose) (`brew install podman podman-compose`).
-
-```bash
-./start.sh                    # or: make start
-./scripts/compose.sh logs -f  # or: make logs
-./scripts/compose.sh down     # or: make stop
-```
 
 ## License
 

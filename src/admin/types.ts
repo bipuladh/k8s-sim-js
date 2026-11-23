@@ -56,11 +56,6 @@ export interface RedirectRule {
   protocols: ('https' | 'ws')[];
 }
 
-export interface AdminConfig {
-  mockServerUrl: string;
-  extensionLastSeen?: string;
-}
-
 /** Persisted in config/settings.json */
 export interface MockAdminSettings {
   autoCaptureRedirectedResponses: boolean;
@@ -83,38 +78,6 @@ export interface TrafficRouteRule {
   updatedAt: string;
 }
 
-export interface ClusterStatus {
-  connected: boolean;
-  context?: string;
-  server?: string;
-  user?: string;
-  platform?: string;
-  error?: string;
-}
-
-export interface CrdDiscoverItem {
-  name: string;
-  group: string;
-  kind: string;
-  plural: string;
-  scope: string;
-  versions: string[];
-  storageVersion: string;
-  hasSchema: boolean;
-  imported?: boolean;
-}
-
-export interface SchemaRegistryEntry {
-  name: string;
-  group: string;
-  version: string;
-  kind: string;
-  plural: string;
-  scope: string;
-  schema?: Record<string, unknown>;
-  importedAt: string;
-}
-
 export interface MockSeedRequest {
   group: string;
   version: string;
@@ -122,11 +85,4 @@ export interface MockSeedRequest {
   namespace: string;
   count: number;
   namePrefix?: string;
-}
-
-export interface MockSeedResult {
-  created: number;
-  names: string[];
-  kind: string;
-  namespace: string;
 }

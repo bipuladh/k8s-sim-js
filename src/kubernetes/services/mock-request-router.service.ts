@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { TrafficRoutingService } from '../../admin/services/traffic-routing.service';
-import {
-  RedirectedResponseService,
-  ResolveResult,
-} from '../../admin/services/redirected-response.service';
+import { RedirectedResponseService } from '../../admin/services/redirected-response.service';
 import { CrApiService } from './cr-api.service';
 import { MockRouteDestination } from '../../admin/types';
+
+export interface ResolveResult {
+  status: number;
+  body: unknown;
+  headers?: Record<string, string>;
+  source: 'saved' | 'default' | 'cr-store' | 'passthrough';
+}
 
 @Injectable()
 export class MockRequestRouterService {
@@ -19,7 +23,8 @@ export class MockRequestRouterService {
     const destination = this.trafficRouting.getDestination(method, path);
 
     if (destination !== 'fallback') {
-      return this.resolveByDestination(destination, method, path, body);
+      const routed = this.resolveByDestination(destination, method, path, body);
+      if (routed) return routed;
     }
 
     const handler = this.handlers.match(method, path);

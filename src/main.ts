@@ -3,6 +3,8 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
+import { WebSocketServer } from 'ws';
+import { WatchService } from './kubernetes/services/watch.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -12,6 +14,7 @@ async function bootstrap() {
   const host = configService.get<string>('API_HOST', '0.0.0.0');
 
   app.enableCors();
+  app.useBodyParser('json', { type: ['application/json', 'application/*+json'] });
 
   const publicDir = join(__dirname, '..', 'public');
   const adminDir = join(publicDir, 'admin');
@@ -31,6 +34,18 @@ async function bootstrap() {
       'version',
       'static',
     ],
+  });
+
+  const watchService = app.get(WatchService);
+  const wss = new WebSocketServer({ noServer: true });
+  const httpServer = app.getHttpServer();
+  httpServer.on('upgrade', (req: { url?: string }, socket: unknown, head: unknown) => {
+    wss.handleUpgrade(req as never, socket as never, head as never, (ws) => {
+      ws.on('error', () => {});
+      watchService.register(ws, req.url || '');
+      const keepAlive = setInterval(() => { try { ws.ping(); } catch {} }, 30000);
+      ws.on('close', () => clearInterval(keepAlive));
+    });
   });
 
   try {

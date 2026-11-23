@@ -6,6 +6,7 @@ import {
   CustomResource,
 } from '../../types';
 import { PersistentStorageService } from './persistent-storage.service';
+import { WatchService } from './watch.service';
 
 @Injectable()
 export class DataService implements OnModuleInit {
@@ -17,6 +18,7 @@ export class DataService implements OnModuleInit {
     private configService: ConfigService,
     @Inject(forwardRef(() => PersistentStorageService))
     private persistentStorage: PersistentStorageService,
+    private watchService: WatchService,
   ) {}
 
   onModuleInit() {
@@ -27,16 +29,14 @@ export class DataService implements OnModuleInit {
     console.log('🔄 Initializing mock data (CR-only store)...');
     this.loadFromPersistentStorage();
     if (this.namespaces.length === 0) {
-      this.namespaces.push({
-        apiVersion: 'v1',
-        kind: 'Namespace',
-        metadata: {
-          name: 'default',
-          uid: 'ns-default',
-          resourceVersion: '1',
-          creationTimestamp: new Date().toISOString(),
-        },
-      });
+      const ts = new Date().toISOString();
+      for (const name of ['default', 'openshift-storage', 'openshift-operators', 'openshift-console', 'openshift-monitoring']) {
+        this.namespaces.push({
+          apiVersion: 'v1',
+          kind: 'Namespace',
+          metadata: { name, uid: `ns-${name}`, resourceVersion: '1', creationTimestamp: ts },
+        });
+      }
     }
     console.log(`✅ CRDs: ${this.crds.size}, custom resources: ${this.countCustomResources()}`);
   }
@@ -57,9 +57,7 @@ export class DataService implements OnModuleInit {
             this.registerCRD(resource as CustomResourceDefinition);
             continue;
           }
-          if (resource.apiVersion?.includes('/')) {
-            this.upsertResource(resource as CustomResource);
-          }
+          this.upsertResource(resource as CustomResource, true);
         } catch (error) {
           console.error(`⚠️  Load error:`, (error as Error).message);
         }
@@ -69,39 +67,43 @@ export class DataService implements OnModuleInit {
     }
   }
 
-  upsertResource(resource: CustomResource): CustomResource {
+  upsertResource(resource: CustomResource, silent = false): CustomResource {
     const store = this.getResourceStore(resource.kind, resource.apiVersion);
     if (!store) {
       throw new Error(`Unknown resource kind: ${resource.kind} (${resource.apiVersion})`);
     }
     const meta = resource.metadata;
     if (!meta) throw new Error('Resource metadata is required');
+
     const index = store.findIndex(
       (r) => r.metadata?.name === meta.name && r.metadata?.namespace === meta.namespace,
     );
-    if (index >= 0) {
-      meta.resourceVersion = (parseInt(meta.resourceVersion ?? '0', 10) + 1).toString();
-      store[index] = resource;
-    } else {
+    const isCreate = index < 0;
+    meta.resourceVersion = this.watchService.nextResourceVersion();
+    if (isCreate) {
       meta.uid = meta.uid || this.generateUID();
       meta.creationTimestamp = meta.creationTimestamp || new Date().toISOString();
-      meta.resourceVersion = '1';
       store.push(resource);
+    } else {
+      store[index] = resource;
+    }
+
+    if (!silent) {
+      this.watchService.emit(isCreate ? 'ADDED' : 'MODIFIED', resource as unknown as Record<string, unknown>);
     }
     return resource;
   }
 
-  deleteResource(kind: string, name: string, namespace?: string, apiVersion?: string): boolean {
+  deleteResource(kind: string, name: string, namespace?: string, apiVersion?: string): CustomResource | null {
     const store = this.getResourceStore(kind, apiVersion);
-    if (!store) return false;
+    if (!store) return null;
     const index = store.findIndex(
       (r) => r.metadata?.name === name && (namespace ? r.metadata?.namespace === namespace : true),
     );
-    if (index >= 0) {
-      store.splice(index, 1);
-      return true;
-    }
-    return false;
+    if (index < 0) return null;
+    const [removed] = store.splice(index, 1);
+    this.watchService.emit('DELETED', removed as unknown as Record<string, unknown>);
+    return removed;
   }
 
   deleteResourcesByLabel(labelKey: string, labelValue: string): number {
@@ -127,11 +129,7 @@ export class DataService implements OnModuleInit {
   }
 
   private generateUID(): string {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-      const r = (Math.random() * 16) | 0;
-      const v = c === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
+    return crypto.randomUUID();
   }
 
   registerCRD(crd: CustomResourceDefinition): void {
@@ -147,16 +145,8 @@ export class DataService implements OnModuleInit {
     console.log(`✅ Registered CRD: ${crd.spec.names.kind}`);
   }
 
-  getCRD(group: string, kind: string): CustomResourceDefinition | undefined {
-    return this.crds.get(`${group}/${kind}`);
-  }
-
   getAllCRDs(): CustomResourceDefinition[] {
     return Array.from(this.crds.values());
-  }
-
-  deleteCRD(group: string, kind: string): boolean {
-    return this.crds.delete(`${group}/${kind}`);
   }
 
   getCustomResources(apiVersion: string, kind: string, namespace?: string): CustomResource[] {
@@ -181,7 +171,4 @@ export class DataService implements OnModuleInit {
     return this.namespaces;
   }
 
-  getNamespaceByName(name: string): Namespace | undefined {
-    return this.namespaces.find((ns) => ns.metadata?.name === name);
-  }
 }
