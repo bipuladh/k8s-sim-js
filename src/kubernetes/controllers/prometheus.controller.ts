@@ -44,6 +44,7 @@ const MATCHERS: QueryMatcher[] = [
   [h('apiserver_request_total'), 100],
   // Inventory: nodes
   [q => h('kube_node_status_condition')(q) && h('kube_node_info')(q), CLUSTER.nodes],
+  [h('kube_namespace_status_phase'), 7],
   [h('kube_storageclass_info'), 3],
   [h('kube_persistentvolumeclaim_info'), 0],
   [h('kube_pod_status_phase'), CLUSTER.pods],

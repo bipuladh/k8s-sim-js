@@ -6,19 +6,16 @@ dist/
 controllers/*.js
 !examples/*.js
 
-# Persistent storage data (keep examples)
+# Persistent storage data (keep seed data and state machines)
 data/*
 !data/examples/
 !data/README.md
+!data/*.yaml
+!data/state-machines/
 
 # Mock admin config (local routes/handlers; keep examples)
 config/*
 !config/examples/
 !config/README.md
 
-# Browser extension build artifacts
-browser-extension/dist/
-browser-extension/build/
-browser-extension/*.zip
-browser-extension/icons/*.png
 admin-ui/package-lock.json

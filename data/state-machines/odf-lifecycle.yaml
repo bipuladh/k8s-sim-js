@@ -1,0 +1,111 @@
+id: odf-storagecluster
+apiVersion: ocs.openshift.io/v1
+kind: StorageCluster
+transitions:
+  - delay: 1000
+    patch:
+      status:
+        phase: Progressing
+        conditions:
+          - type: Available
+            status: "False"
+            reason: Initializing
+            lastTransitionTime: "2024-01-01T00:00:00Z"
+    creates:
+      - apiVersion: ceph.rook.io/v1
+        kind: CephCluster
+        metadata:
+          name: ocs-storagecluster-cephcluster
+          namespace: "${parent.metadata.namespace}"
+        ownerRef: true
+        spec:
+          cephVersion:
+            image: "quay.io/ceph/ceph:v18"
+          dataDirHostPath: /var/lib/rook
+          mon:
+            count: 3
+            allowMultiplePerNode: false
+          storage:
+            useAllNodes: false
+            useAllDevices: false
+      - apiVersion: noobaa.io/v1alpha1
+        kind: NooBaa
+        metadata:
+          name: noobaa
+          namespace: "${parent.metadata.namespace}"
+        ownerRef: true
+  - delay: 5000
+    patch:
+      status:
+        phase: Ready
+        conditions:
+          - type: Available
+            status: "True"
+            reason: AsExpected
+            lastTransitionTime: "2024-01-01T00:00:00Z"
+---
+id: odf-cephcluster
+apiVersion: ceph.rook.io/v1
+kind: CephCluster
+transitions:
+  - delay: 1000
+    patch:
+      status:
+        phase: Progressing
+        state: Creating
+  - delay: 3000
+    patch:
+      status:
+        phase: Ready
+        state: Created
+        ceph:
+          health: HEALTH_OK
+          lastChecked: "2024-01-01T00:00:00Z"
+          details: {}
+          capacity:
+            bytesTotal: 10995116277760
+            bytesUsed: 1099511627776
+            bytesAvailable: 9895604649984
+            lastUpdated: "2024-01-01T00:00:00Z"
+        conditions:
+          - type: Ready
+            status: "True"
+            lastTransitionTime: "2024-01-01T00:00:00Z"
+    creates:
+      - apiVersion: ceph.rook.io/v1
+        kind: CephBlockPool
+        metadata:
+          name: ocs-storagecluster-cephblockpool
+          namespace: "${parent.metadata.namespace}"
+        ownerRef: true
+        spec:
+          replicated:
+            size: 3
+---
+id: odf-noobaa
+apiVersion: noobaa.io/v1alpha1
+kind: NooBaa
+transitions:
+  - delay: 1000
+    patch:
+      status:
+        phase: Connecting
+  - delay: 3000
+    patch:
+      spec:
+        dbType: postgres
+      status:
+        phase: Ready
+        accounts:
+          admin:
+            email: admin@noobaa.io
+        services:
+          serviceS3:
+            externalDNS:
+              - https://s3-openshift-storage.apps.mock-cluster.example.com
+            internalDNS:
+              - https://s3.openshift-storage.svc:443
+        conditions:
+          - type: Available
+            status: "True"
+            lastTransitionTime: "2024-01-01T00:00:00Z"

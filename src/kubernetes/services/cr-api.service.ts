@@ -43,17 +43,34 @@ export class CrApiService {
       return this.handleCRDs(m, parsed, apiVersion, rv);
     }
 
+    // Project → Namespace alias: store as Namespace, respond as Project
+    const isProject = parsed.group === 'project.openshift.io' && (parsed.plural === 'projects' || parsed.plural === 'projectrequests');
+    const storageApiVersion = isProject ? 'v1' : apiVersion;
+    const storageKind = isProject ? 'Namespace' : kind;
+
     switch (m) {
-      case 'GET':
-        return this.handleGet(parsed, apiVersion, kind, rv);
-      case 'POST':
-        return this.handleCreate(parsed, apiVersion, kind, body);
-      case 'PUT':
-        return this.handleUpdate(parsed, apiVersion, kind, body);
-      case 'PATCH':
-        return this.handlePatch(parsed, apiVersion, kind, body);
+      case 'GET': {
+        const result = this.handleGet(parsed, storageApiVersion, storageKind, rv);
+        if (isProject) this.projectTransform(result, apiVersion, kind);
+        return result;
+      }
+      case 'POST': {
+        const result = this.handleCreate(parsed, storageApiVersion, storageKind, body);
+        if (isProject) this.projectTransform(result, apiVersion, kind);
+        return result;
+      }
+      case 'PUT': {
+        const result = this.handleUpdate(parsed, storageApiVersion, storageKind, body);
+        if (isProject) this.projectTransform(result, apiVersion, kind);
+        return result;
+      }
+      case 'PATCH': {
+        const result = this.handlePatch(parsed, storageApiVersion, storageKind, body);
+        if (isProject) this.projectTransform(result, apiVersion, kind);
+        return result;
+      }
       case 'DELETE':
-        return this.handleDelete(parsed, apiVersion, kind);
+        return this.handleDelete(parsed, storageApiVersion, storageKind);
       default:
         return { status: 405, body: this.statusResponse(405, `Method ${m} not allowed`) };
     }
@@ -163,6 +180,24 @@ export class CrApiService {
       .getAllCRDs()
       .find((c) => c.spec.group === group && c.spec.names.plural === plural);
     return crd?.spec.names.kind ?? pluralToKind(plural);
+  }
+
+  private projectTransform(result: CrApiResult, apiVersion: string, kind: string) {
+    const body = result.body as any;
+    if (!body) return;
+    if (body.items) {
+      body.apiVersion = apiVersion;
+      body.kind = `${kind}List`;
+      for (const item of body.items) {
+        item.apiVersion = apiVersion;
+        item.kind = kind;
+        item.status = { phase: 'Active' };
+      }
+    } else if (body.apiVersion) {
+      body.apiVersion = apiVersion;
+      body.kind = kind;
+      body.status = body.status || { phase: 'Active' };
+    }
   }
 
   private statusResponse(code: number, message: string) {

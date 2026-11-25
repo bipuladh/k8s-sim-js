@@ -7,9 +7,20 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
 
+interface ChildResourceTemplate {
+  apiVersion: string;
+  kind: string;
+  metadata: { name: string; namespace?: string | null; labels?: Record<string, string> };
+  spec?: Record<string, unknown>;
+  status?: Record<string, unknown>;
+  ownerRef?: boolean;
+  [key: string]: unknown;
+}
+
 export interface StateMachineTransition {
-  delay: number; // ms from creation
-  patch: Record<string, unknown>; // merge patch applied to the resource
+  delay: number;
+  patch?: Record<string, unknown>;
+  creates?: ChildResourceTemplate[];
 }
 
 export interface StateMachineDefinition {
@@ -81,7 +92,7 @@ export class StateMachineService implements OnModuleInit, OnModuleDestroy {
 
       for (const transition of def.transitions) {
         const timer = setTimeout(() => {
-          this.applyTransition(apiVersion, kind, name, namespace, transition.patch);
+          this.applyTransition(apiVersion, kind, name, namespace, transition);
         }, transition.delay);
         timers.push(timer);
       }
@@ -90,14 +101,54 @@ export class StateMachineService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private applyTransition(apiVersion: string, kind: string, name: string, namespace: string | undefined, patch: Record<string, unknown>) {
+  private applyTransition(apiVersion: string, kind: string, name: string, namespace: string | undefined, transition: StateMachineTransition) {
     const existing = this.dataService.getCustomResource(apiVersion, kind, name, namespace);
     if (!existing) return;
 
-    const merged = deepMerge(existing as unknown as Record<string, unknown>, patch) as unknown as CustomResource;
-    merged.apiVersion = apiVersion;
-    merged.kind = kind;
-    this.dataService.upsertResource(merged);
+    if (transition.patch) {
+      const merged = deepMerge(existing as unknown as Record<string, unknown>, transition.patch) as unknown as CustomResource;
+      merged.apiVersion = apiVersion;
+      merged.kind = kind;
+      this.dataService.upsertResource(merged);
+    }
+
+    if (transition.creates?.length) {
+      const knownKeys = new Set(['apiVersion', 'kind', 'metadata', 'spec', 'status', 'ownerRef']);
+      for (const template of transition.creates) {
+        const resolvedNs = 'namespace' in template.metadata
+          ? (template.metadata.namespace ? this.interpolate(template.metadata.namespace, existing) : undefined)
+          : namespace;
+        const child: CustomResource = {
+          apiVersion: template.apiVersion,
+          kind: template.kind,
+          metadata: {
+            name: this.interpolate(template.metadata.name, existing),
+            ...(resolvedNs && { namespace: resolvedNs }),
+            ...(template.metadata.labels && { labels: template.metadata.labels }),
+          } as CustomResource['metadata'],
+          spec: template.spec ? JSON.parse(JSON.stringify(template.spec)) : undefined,
+          status: template.status ? JSON.parse(JSON.stringify(template.status)) : undefined,
+        };
+        for (const [k, v] of Object.entries(template)) {
+          if (!knownKeys.has(k)) (child as any)[k] = JSON.parse(JSON.stringify(v));
+        }
+        if (template.ownerRef && existing.metadata) {
+          child.metadata!.ownerReferences = [{
+            apiVersion,
+            kind,
+            name: existing.metadata.name,
+            uid: existing.metadata.uid,
+          }];
+        }
+        this.dataService.upsertResource(child);
+      }
+    }
+  }
+
+  private interpolate(value: string, parent: CustomResource): string {
+    return value
+      .replace(/\$\{parent\.metadata\.namespace\}/g, parent.metadata?.namespace || '')
+      .replace(/\$\{parent\.metadata\.name\}/g, parent.metadata?.name || '');
   }
 
   private clearAllTimers() {
@@ -125,6 +176,7 @@ export class StateMachineService implements OnModuleInit, OnModuleDestroy {
               transitions: doc.transitions.map((t) => ({
                 delay: t.delay,
                 patch: t.patch,
+                creates: t.creates,
               })),
             });
           }

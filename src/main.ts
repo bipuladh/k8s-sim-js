@@ -11,7 +11,7 @@ async function bootstrap() {
 
   const configService = app.get(ConfigService);
   const port = configService.get<number>('API_PORT', 8443);
-  const host = configService.get<string>('API_HOST', '0.0.0.0');
+  const host = configService.get<string>('API_HOST', '::');
 
   app.enableCors();
   app.useBodyParser('json', { type: ['application/json', 'application/*+json'] });

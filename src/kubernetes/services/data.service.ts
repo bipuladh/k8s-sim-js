@@ -7,10 +7,10 @@ import {
 } from '../../types';
 import { PersistentStorageService } from './persistent-storage.service';
 import { WatchService } from './watch.service';
+import { registerPluralKind } from '../../common/path-match';
 
 @Injectable()
 export class DataService implements OnModuleInit {
-  private namespaces: Namespace[] = [];
   private crds: Map<string, CustomResourceDefinition> = new Map();
   private customResources: Map<string, CustomResource[]> = new Map();
 
@@ -28,14 +28,14 @@ export class DataService implements OnModuleInit {
   private initializeData() {
     console.log('🔄 Initializing mock data (CR-only store)...');
     this.loadFromPersistentStorage();
-    if (this.namespaces.length === 0) {
-      const ts = new Date().toISOString();
-      for (const name of ['default', 'openshift-storage', 'openshift-operators', 'openshift-console', 'openshift-monitoring']) {
-        this.namespaces.push({
+    if (this.getCustomResources('v1', 'Namespace').length === 0) {
+      for (const name of ['default', 'openshift-storage', 'openshift-operators', 'openshift-console', 'openshift-monitoring', 'openshift-machine-api', 'openshift-local-storage']) {
+        this.upsertResource({
           apiVersion: 'v1',
           kind: 'Namespace',
-          metadata: { name, uid: `ns-${name}`, resourceVersion: '1', creationTimestamp: ts },
-        });
+          metadata: { name } as any,
+          status: { phase: 'Active' },
+        }, true);
       }
     }
     console.log(`✅ CRDs: ${this.crds.size}, custom resources: ${this.countCustomResources()}`);
@@ -117,7 +117,6 @@ export class DataService implements OnModuleInit {
   }
 
   private getResourceStore(kind: string, apiVersion?: string): CustomResource[] | null {
-    if (kind === 'Namespace') return null;
     if (apiVersion) {
       const crdKey = `${apiVersion}/${kind}`;
       if (!this.customResources.has(crdKey)) {
@@ -142,6 +141,7 @@ export class DataService implements OnModuleInit {
     if (!this.customResources.has(crdKey)) {
       this.customResources.set(crdKey, []);
     }
+    registerPluralKind(crd.spec.names.plural, crd.spec.names.kind);
     console.log(`✅ Registered CRD: ${crd.spec.names.kind}`);
   }
 
@@ -168,7 +168,7 @@ export class DataService implements OnModuleInit {
   }
 
   getAllNamespaces(): Namespace[] {
-    return this.namespaces;
+    return this.getCustomResources('v1', 'Namespace') as unknown as Namespace[];
   }
 
 }

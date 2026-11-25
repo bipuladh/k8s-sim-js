@@ -52,6 +52,9 @@ const KNOWN_KINDS: Record<string, string> = {
   // apiextensions
   customresourcedefinitions: 'CustomResourceDefinition',
   // OpenShift
+  provisionings: 'Provisioning',
+  projects: 'Project',
+  projectrequests: 'ProjectRequest',
   routes: 'Route',
   builds: 'Build',
   buildconfigs: 'BuildConfig',
@@ -76,6 +79,10 @@ export function deepMerge(target: Record<string, unknown>, source: Record<string
     }
   }
   return result;
+}
+
+export function registerPluralKind(plural: string, kind: string): void {
+  KNOWN_KINDS[plural] = kind;
 }
 
 export function pluralToKind(plural: string): string {

@@ -11,13 +11,11 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { MockRequestRouterService } from '../services/mock-request-router.service';
-import { DataService } from '../services/data.service';
 
 @Controller('kubernetes')
 export class KubernetesRedirectedController {
   constructor(
     private readonly router: MockRequestRouterService,
-    private readonly dataService: DataService,
   ) {}
 
   private respond(req: Request, res: Response, emptyListApiVersion?: string): unknown {
@@ -34,11 +32,6 @@ export class KubernetesRedirectedController {
     }
 
     if (req.method === 'GET' && emptyListApiVersion) {
-      const builtIn = this.getBuiltInList(emptyListApiVersion, req.path);
-      if (builtIn) {
-        res.setHeader('X-Mock-Response-Source', 'built-in');
-        return builtIn;
-      }
       res.setHeader('X-Mock-Response-Source', 'empty-list-fallback');
       return {
         apiVersion: emptyListApiVersion,
@@ -60,34 +53,22 @@ export class KubernetesRedirectedController {
     };
   }
 
-  private getBuiltInList(apiVersion: string, path: string): object | null {
-    if (path.endsWith('/projects') && apiVersion === 'project.openshift.io/v1') {
-      const namespaces = this.dataService.getAllNamespaces();
-      return {
-        apiVersion: 'project.openshift.io/v1',
-        kind: 'ProjectList',
-        metadata: { resourceVersion: '1' },
-        items: namespaces.map((ns: { metadata?: { name?: string } }) => ({
-          apiVersion: 'project.openshift.io/v1',
-          kind: 'Project',
-          metadata: {
-            name: ns.metadata?.name || 'default',
-            uid: `proj-${ns.metadata?.name || 'default'}`,
-            resourceVersion: '1',
-          },
-          status: { phase: 'Active' },
-        })),
-      };
-    }
-    if (path.endsWith('/projectrequests') && apiVersion === 'project.openshift.io/v1') {
-      return {
-        apiVersion: 'project.openshift.io/v1',
-        kind: 'ProjectRequestList',
-        metadata: {},
-        status: { metadata: {}, status: 'Success' },
-      };
-    }
-    return null;
+  // ── Health check ──
+  @Get('healthz')
+  healthz() {
+    return 'ok';
+  }
+
+  // ── API group discovery: /apis/{group} ──
+  @Get('apis/:group')
+  apiGroupDiscovery(@Param('group') group: string) {
+    return {
+      kind: 'APIGroup',
+      apiVersion: 'v1',
+      name: group,
+      versions: [{ groupVersion: `${group}/v1`, version: 'v1' }],
+      preferredVersion: { groupVersion: `${group}/v1`, version: 'v1' },
+    };
   }
 
   // ── Extension APIs: /apis/{group}/{version}/... ──

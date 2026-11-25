@@ -1,0 +1,393 @@
+## Provisioning configuration (bare metal platform detection)
+---
+apiVersion: metal3.io/v1alpha1
+kind: Provisioning
+metadata:
+  name: provisioning-configuration
+spec:
+  provisioningNetwork: Managed
+  provisioningOSDownloadURL: ""
+  watchAllNamespaces: true
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+      lastTransitionTime: "2024-01-01T00:00:00Z"
+## LSO ClusterServiceVersion (must be Succeeded for wizard to proceed)
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: ClusterServiceVersion
+metadata:
+  name: local-storage-operator.v4.17.0
+  namespace: openshift-local-storage
+spec:
+  displayName: Local Storage
+  description: Mock Local Storage Operator
+  version: 4.17.0
+  provider:
+    name: Red Hat
+  install:
+    strategy: deployment
+  installModes:
+    - { type: OwnNamespace, supported: true }
+    - { type: SingleNamespace, supported: true }
+    - { type: MultiNamespace, supported: false }
+    - { type: AllNamespaces, supported: false }
+  maturity: stable
+status:
+  phase: Succeeded
+  reason: InstallSucceeded
+  conditions:
+    - type: Succeeded
+      status: "True"
+      lastTransitionTime: "2024-01-01T00:00:00Z"
+## LSO Subscription
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: local-storage-operator
+  namespace: openshift-local-storage
+spec:
+  name: local-storage-operator
+  channel: stable
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  installPlanApproval: Automatic
+  installedCSV: local-storage-operator.v4.17.0
+status:
+  installedCSV: local-storage-operator.v4.17.0
+  currentCSV: local-storage-operator.v4.17.0
+  state: AtLatestKnown
+## BareMetalHosts — HCI pattern: (compute|control)-N-ruN
+## 3 compute nodes
+---
+apiVersion: metal3.io/v1alpha1
+kind: BareMetalHost
+metadata:
+  name: compute-0-ru1
+  namespace: openshift-machine-api
+spec:
+  online: true
+  bootMACAddress: "52:54:00:a1:b2:01"
+status:
+  operationalStatus: OK
+  provisioning:
+    state: provisioned
+  hardware:
+    hostname: compute-0-ru1
+    nics:
+      - name: eth0
+        mac: "52:54:00:a1:b2:01"
+        ip: "192.168.1.101"
+    storage:
+      - name: /dev/sda
+        sizeBytes: 480103981056
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB480GZ"
+      - name: /dev/sdb
+        sizeBytes: 3840755982336
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB3T8"
+      - name: /dev/sdc
+        sizeBytes: 3840755982336
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB3T8"
+    systemVendor:
+      manufacturer: Dell Inc.
+      productName: PowerEdge R750
+---
+apiVersion: metal3.io/v1alpha1
+kind: BareMetalHost
+metadata:
+  name: compute-1-ru2
+  namespace: openshift-machine-api
+spec:
+  online: true
+  bootMACAddress: "52:54:00:a1:b2:02"
+status:
+  operationalStatus: OK
+  provisioning:
+    state: provisioned
+  hardware:
+    hostname: compute-1-ru2
+    storage:
+      - name: /dev/sda
+        sizeBytes: 480103981056
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB480GZ"
+      - name: /dev/sdb
+        sizeBytes: 3840755982336
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB3T8"
+      - name: /dev/sdc
+        sizeBytes: 3840755982336
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB3T8"
+    systemVendor:
+      manufacturer: Dell Inc.
+      productName: PowerEdge R750
+---
+apiVersion: metal3.io/v1alpha1
+kind: BareMetalHost
+metadata:
+  name: compute-2-ru3
+  namespace: openshift-machine-api
+spec:
+  online: true
+  bootMACAddress: "52:54:00:a1:b2:03"
+status:
+  operationalStatus: OK
+  provisioning:
+    state: provisioned
+  hardware:
+    hostname: compute-2-ru3
+    storage:
+      - name: /dev/sda
+        sizeBytes: 480103981056
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB480GZ"
+      - name: /dev/sdb
+        sizeBytes: 3840755982336
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB3T8"
+      - name: /dev/sdc
+        sizeBytes: 3840755982336
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB3T8"
+    systemVendor:
+      manufacturer: Dell Inc.
+      productName: PowerEdge R750
+## 3 control-plane nodes
+---
+apiVersion: metal3.io/v1alpha1
+kind: BareMetalHost
+metadata:
+  name: control-0-ru4
+  namespace: openshift-machine-api
+spec:
+  online: true
+  bootMACAddress: "52:54:00:c1:d2:01"
+status:
+  operationalStatus: OK
+  provisioning:
+    state: provisioned
+  hardware:
+    hostname: control-0-ru4
+    storage:
+      - name: /dev/sda
+        sizeBytes: 480103981056
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB480GZ"
+      - name: /dev/sdb
+        sizeBytes: 3840755982336
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB3T8"
+    systemVendor:
+      manufacturer: Dell Inc.
+      productName: PowerEdge R750
+---
+apiVersion: metal3.io/v1alpha1
+kind: BareMetalHost
+metadata:
+  name: control-1-ru5
+  namespace: openshift-machine-api
+spec:
+  online: true
+  bootMACAddress: "52:54:00:c1:d2:02"
+status:
+  operationalStatus: OK
+  provisioning:
+    state: provisioned
+  hardware:
+    hostname: control-1-ru5
+    storage:
+      - name: /dev/sda
+        sizeBytes: 480103981056
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB480GZ"
+      - name: /dev/sdb
+        sizeBytes: 3840755982336
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB3T8"
+    systemVendor:
+      manufacturer: Dell Inc.
+      productName: PowerEdge R750
+---
+apiVersion: metal3.io/v1alpha1
+kind: BareMetalHost
+metadata:
+  name: control-2-ru6
+  namespace: openshift-machine-api
+spec:
+  online: true
+  bootMACAddress: "52:54:00:c1:d2:03"
+status:
+  operationalStatus: OK
+  provisioning:
+    state: provisioned
+  hardware:
+    hostname: control-2-ru6
+    storage:
+      - name: /dev/sda
+        sizeBytes: 480103981056
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB480GZ"
+      - name: /dev/sdb
+        sizeBytes: 3840755982336
+        rotational: false
+        vendor: DELL
+        model: "SSDSC2KB3T8"
+    systemVendor:
+      manufacturer: Dell Inc.
+      productName: PowerEdge R750
+## Nodes — OCS-labeled, control-plane roles, zone topology
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: compute-0-ru1
+  labels:
+    kubernetes.io/hostname: compute-0-ru1
+    node-role.kubernetes.io/worker: ""
+    cluster.ocs.openshift.io/openshift-storage: ""
+    topology.kubernetes.io/zone: zone-a
+spec: {}
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+  allocatable:
+    cpu: "64"
+    memory: "262144Mi"
+  capacity:
+    cpu: "64"
+    memory: "262144Mi"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: compute-1-ru2
+  labels:
+    kubernetes.io/hostname: compute-1-ru2
+    node-role.kubernetes.io/worker: ""
+    cluster.ocs.openshift.io/openshift-storage: ""
+    topology.kubernetes.io/zone: zone-b
+spec: {}
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+  allocatable:
+    cpu: "64"
+    memory: "262144Mi"
+  capacity:
+    cpu: "64"
+    memory: "262144Mi"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: compute-2-ru3
+  labels:
+    kubernetes.io/hostname: compute-2-ru3
+    node-role.kubernetes.io/worker: ""
+    cluster.ocs.openshift.io/openshift-storage: ""
+    topology.kubernetes.io/zone: zone-c
+spec: {}
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+  allocatable:
+    cpu: "64"
+    memory: "262144Mi"
+  capacity:
+    cpu: "64"
+    memory: "262144Mi"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: control-0-ru4
+  labels:
+    kubernetes.io/hostname: control-0-ru4
+    node-role.kubernetes.io/master: ""
+    node-role.kubernetes.io/control-plane: ""
+    topology.kubernetes.io/zone: zone-a
+spec:
+  taints:
+    - key: node-role.kubernetes.io/master
+      effect: NoSchedule
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+  allocatable:
+    cpu: "64"
+    memory: "262144Mi"
+  capacity:
+    cpu: "64"
+    memory: "262144Mi"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: control-1-ru5
+  labels:
+    kubernetes.io/hostname: control-1-ru5
+    node-role.kubernetes.io/master: ""
+    node-role.kubernetes.io/control-plane: ""
+    topology.kubernetes.io/zone: zone-b
+spec:
+  taints:
+    - key: node-role.kubernetes.io/master
+      effect: NoSchedule
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+  allocatable:
+    cpu: "64"
+    memory: "262144Mi"
+  capacity:
+    cpu: "64"
+    memory: "262144Mi"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: control-2-ru6
+  labels:
+    kubernetes.io/hostname: control-2-ru6
+    node-role.kubernetes.io/master: ""
+    node-role.kubernetes.io/control-plane: ""
+    topology.kubernetes.io/zone: zone-c
+spec:
+  taints:
+    - key: node-role.kubernetes.io/master
+      effect: NoSchedule
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+  allocatable:
+    cpu: "64"
+    memory: "262144Mi"
+  capacity:
+    cpu: "64"
+    memory: "262144Mi"

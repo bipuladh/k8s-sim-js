@@ -1,0 +1,416 @@
+id: lso-localvolumediscovery
+apiVersion: local.storage.openshift.io/v1alpha1
+kind: LocalVolumeDiscovery
+transitions:
+  - delay: 500
+    patch:
+      status:
+        phase: Discovering
+    creates:
+      - apiVersion: local.storage.openshift.io/v1alpha1
+        kind: LocalVolumeDiscoveryResult
+        metadata:
+          name: discovery-result-compute-0-ru1
+          namespace: "${parent.metadata.namespace}"
+          labels:
+            discovery-result-node: compute-0-ru1
+        spec:
+          nodeName: compute-0-ru1
+        status:
+          discoveredDevices:
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB480GZ_sda
+              path: /dev/sda
+              model: SSDSC2KB480GZ
+              vendor: DELL
+              serial: "MOCK001"
+              fstype: ""
+              size: 480103981056
+              type: disk
+              property: NonRotational
+              status:
+                state: NotAvailable
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB3T8_sdb
+              path: /dev/sdb
+              model: SSDSC2KB3T8
+              vendor: DELL
+              serial: "MOCK002"
+              fstype: ""
+              size: 3840755982336
+              type: disk
+              property: NonRotational
+              status:
+                state: Available
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB3T8_sdc
+              path: /dev/sdc
+              model: SSDSC2KB3T8
+              vendor: DELL
+              serial: "MOCK003"
+              fstype: ""
+              size: 3840755982336
+              type: disk
+              property: NonRotational
+              status:
+                state: Available
+      - apiVersion: local.storage.openshift.io/v1alpha1
+        kind: LocalVolumeDiscoveryResult
+        metadata:
+          name: discovery-result-compute-1-ru2
+          namespace: "${parent.metadata.namespace}"
+          labels:
+            discovery-result-node: compute-1-ru2
+        spec:
+          nodeName: compute-1-ru2
+        status:
+          discoveredDevices:
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB480GZ_sda
+              path: /dev/sda
+              model: SSDSC2KB480GZ
+              vendor: DELL
+              serial: "MOCK004"
+              fstype: ""
+              size: 480103981056
+              type: disk
+              property: NonRotational
+              status:
+                state: NotAvailable
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB3T8_sdb
+              path: /dev/sdb
+              model: SSDSC2KB3T8
+              vendor: DELL
+              serial: "MOCK005"
+              fstype: ""
+              size: 3840755982336
+              type: disk
+              property: NonRotational
+              status:
+                state: Available
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB3T8_sdc
+              path: /dev/sdc
+              model: SSDSC2KB3T8
+              vendor: DELL
+              serial: "MOCK006"
+              fstype: ""
+              size: 3840755982336
+              type: disk
+              property: NonRotational
+              status:
+                state: Available
+      - apiVersion: local.storage.openshift.io/v1alpha1
+        kind: LocalVolumeDiscoveryResult
+        metadata:
+          name: discovery-result-compute-2-ru3
+          namespace: "${parent.metadata.namespace}"
+          labels:
+            discovery-result-node: compute-2-ru3
+        spec:
+          nodeName: compute-2-ru3
+        status:
+          discoveredDevices:
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB480GZ_sda
+              path: /dev/sda
+              model: SSDSC2KB480GZ
+              vendor: DELL
+              serial: "MOCK007"
+              fstype: ""
+              size: 480103981056
+              type: disk
+              property: NonRotational
+              status:
+                state: NotAvailable
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB3T8_sdb
+              path: /dev/sdb
+              model: SSDSC2KB3T8
+              vendor: DELL
+              serial: "MOCK008"
+              fstype: ""
+              size: 3840755982336
+              type: disk
+              property: NonRotational
+              status:
+                state: Available
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB3T8_sdc
+              path: /dev/sdc
+              model: SSDSC2KB3T8
+              vendor: DELL
+              serial: "MOCK009"
+              fstype: ""
+              size: 3840755982336
+              type: disk
+              property: NonRotational
+              status:
+                state: Available
+      - apiVersion: local.storage.openshift.io/v1alpha1
+        kind: LocalVolumeDiscoveryResult
+        metadata:
+          name: discovery-result-control-0-ru4
+          namespace: "${parent.metadata.namespace}"
+          labels:
+            discovery-result-node: control-0-ru4
+        spec:
+          nodeName: control-0-ru4
+        status:
+          discoveredDevices:
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB480GZ_sda
+              path: /dev/sda
+              model: SSDSC2KB480GZ
+              vendor: DELL
+              serial: "MOCK010"
+              fstype: ""
+              size: 480103981056
+              type: disk
+              property: NonRotational
+              status:
+                state: NotAvailable
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB3T8_sdb
+              path: /dev/sdb
+              model: SSDSC2KB3T8
+              vendor: DELL
+              serial: "MOCK011"
+              fstype: ""
+              size: 3840755982336
+              type: disk
+              property: NonRotational
+              status:
+                state: Available
+      - apiVersion: local.storage.openshift.io/v1alpha1
+        kind: LocalVolumeDiscoveryResult
+        metadata:
+          name: discovery-result-control-1-ru5
+          namespace: "${parent.metadata.namespace}"
+          labels:
+            discovery-result-node: control-1-ru5
+        spec:
+          nodeName: control-1-ru5
+        status:
+          discoveredDevices:
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB480GZ_sda
+              path: /dev/sda
+              model: SSDSC2KB480GZ
+              vendor: DELL
+              serial: "MOCK012"
+              fstype: ""
+              size: 480103981056
+              type: disk
+              property: NonRotational
+              status:
+                state: NotAvailable
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB3T8_sdb
+              path: /dev/sdb
+              model: SSDSC2KB3T8
+              vendor: DELL
+              serial: "MOCK013"
+              fstype: ""
+              size: 3840755982336
+              type: disk
+              property: NonRotational
+              status:
+                state: Available
+      - apiVersion: local.storage.openshift.io/v1alpha1
+        kind: LocalVolumeDiscoveryResult
+        metadata:
+          name: discovery-result-control-2-ru6
+          namespace: "${parent.metadata.namespace}"
+          labels:
+            discovery-result-node: control-2-ru6
+        spec:
+          nodeName: control-2-ru6
+        status:
+          discoveredDevices:
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB480GZ_sda
+              path: /dev/sda
+              model: SSDSC2KB480GZ
+              vendor: DELL
+              serial: "MOCK014"
+              fstype: ""
+              size: 480103981056
+              type: disk
+              property: NonRotational
+              status:
+                state: NotAvailable
+            - deviceID: /dev/disk/by-id/scsi-SATA_DELL_SSDSC2KB3T8_sdb
+              path: /dev/sdb
+              model: SSDSC2KB3T8
+              vendor: DELL
+              serial: "MOCK015"
+              fstype: ""
+              size: 3840755982336
+              type: disk
+              property: NonRotational
+              status:
+                state: Available
+  - delay: 2000
+    patch:
+      status:
+        phase: Succeeded
+---
+id: lso-localvolumeset
+apiVersion: local.storage.openshift.io/v1alpha1
+kind: LocalVolumeSet
+transitions:
+  - delay: 500
+    patch:
+      status:
+        conditions:
+          - type: DaemonSetsAvailable
+            status: "True"
+            lastTransitionTime: "2024-01-01T00:00:00Z"
+        totalProvisionedDeviceCount: 6
+    creates:
+      - apiVersion: storage.k8s.io/v1
+        kind: StorageClass
+        metadata:
+          name: "${parent.metadata.name}"
+          namespace: null
+        provisioner: kubernetes.io/no-provisioner
+        volumeBindingMode: WaitForFirstConsumer
+        reclaimPolicy: Delete
+      - apiVersion: v1
+        kind: PersistentVolume
+        metadata:
+          name: local-pv-compute-0-sdb
+          namespace: null
+        spec:
+          capacity:
+            storage: "3576Gi"
+          volumeMode: Block
+          accessModes: ["ReadWriteOnce"]
+          persistentVolumeReclaimPolicy: Delete
+          storageClassName: ibm-spectrum-fusion-local
+          local:
+            path: /dev/sdb
+          nodeAffinity:
+            required:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [compute-0-ru1]
+        status:
+          phase: Available
+      - apiVersion: v1
+        kind: PersistentVolume
+        metadata:
+          name: local-pv-compute-0-sdc
+          namespace: null
+        spec:
+          capacity:
+            storage: "3576Gi"
+          volumeMode: Block
+          accessModes: ["ReadWriteOnce"]
+          persistentVolumeReclaimPolicy: Delete
+          storageClassName: ibm-spectrum-fusion-local
+          local:
+            path: /dev/sdc
+          nodeAffinity:
+            required:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [compute-0-ru1]
+        status:
+          phase: Available
+      - apiVersion: v1
+        kind: PersistentVolume
+        metadata:
+          name: local-pv-compute-1-sdb
+          namespace: null
+        spec:
+          capacity:
+            storage: "3576Gi"
+          volumeMode: Block
+          accessModes: ["ReadWriteOnce"]
+          persistentVolumeReclaimPolicy: Delete
+          storageClassName: ibm-spectrum-fusion-local
+          local:
+            path: /dev/sdb
+          nodeAffinity:
+            required:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [compute-1-ru2]
+        status:
+          phase: Available
+      - apiVersion: v1
+        kind: PersistentVolume
+        metadata:
+          name: local-pv-compute-1-sdc
+          namespace: null
+        spec:
+          capacity:
+            storage: "3576Gi"
+          volumeMode: Block
+          accessModes: ["ReadWriteOnce"]
+          persistentVolumeReclaimPolicy: Delete
+          storageClassName: ibm-spectrum-fusion-local
+          local:
+            path: /dev/sdc
+          nodeAffinity:
+            required:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [compute-1-ru2]
+        status:
+          phase: Available
+      - apiVersion: v1
+        kind: PersistentVolume
+        metadata:
+          name: local-pv-compute-2-sdb
+          namespace: null
+        spec:
+          capacity:
+            storage: "3576Gi"
+          volumeMode: Block
+          accessModes: ["ReadWriteOnce"]
+          persistentVolumeReclaimPolicy: Delete
+          storageClassName: ibm-spectrum-fusion-local
+          local:
+            path: /dev/sdb
+          nodeAffinity:
+            required:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [compute-2-ru3]
+        status:
+          phase: Available
+      - apiVersion: v1
+        kind: PersistentVolume
+        metadata:
+          name: local-pv-compute-2-sdc
+          namespace: null
+        spec:
+          capacity:
+            storage: "3576Gi"
+          volumeMode: Block
+          accessModes: ["ReadWriteOnce"]
+          persistentVolumeReclaimPolicy: Delete
+          storageClassName: ibm-spectrum-fusion-local
+          local:
+            path: /dev/sdc
+          nodeAffinity:
+            required:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [compute-2-ru3]
+        status:
+          phase: Available
+  - delay: 2000
+    patch:
+      status:
+        conditions:
+          - type: DaemonSetsAvailable
+            status: "True"
+            lastTransitionTime: "2024-01-01T00:00:00Z"
+          - type: Available
+            status: "True"
+            lastTransitionTime: "2024-01-01T00:00:00Z"
+        totalProvisionedDeviceCount: 6
+        observedGeneration: 1
