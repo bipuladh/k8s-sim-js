@@ -18,4 +18,3 @@ config/*
 !config/examples/
 !config/README.md
 
-admin-ui/package-lock.json

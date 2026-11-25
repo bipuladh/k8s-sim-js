@@ -1,5 +1,4 @@
-import { Module, forwardRef } from '@nestjs/common';
-import { AdminModule } from '../admin/admin.module';
+import { Module } from '@nestjs/common';
 import { KubernetesConsoleController } from './controllers/kubernetes-console.controller';
 import { KubernetesRedirectedController } from './controllers/kubernetes-redirected.controller';
 import { KubernetesFallbackController } from './controllers/kubernetes-fallback.controller';
@@ -19,7 +18,6 @@ import { WatchService } from './services/watch.service';
 import { StateMachineService } from './services/state-machine.service';
 
 @Module({
-  imports: [forwardRef(() => AdminModule)],
   controllers: [
     KubernetesConsoleController,
     KubernetesRedirectedController,

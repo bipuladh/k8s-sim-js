@@ -1,6 +1,5 @@
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { join } from 'path';
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 import { WebSocketServer } from 'ws';
@@ -15,14 +14,6 @@ async function bootstrap() {
 
   app.enableCors();
   app.useBodyParser('json', { type: ['application/json', 'application/*+json'] });
-
-  const publicDir = join(__dirname, '..', 'public');
-  const adminDir = join(publicDir, 'admin');
-  app.useStaticAssets(adminDir, { prefix: '/admin' });
-  const expressApp = app.getHttpAdapter().getInstance();
-  expressApp.get('/admin', (_req: unknown, res: { sendFile: (p: string) => void }) => {
-    res.sendFile(join(adminDir, 'index.html'));
-  });
 
   app.setGlobalPrefix('api', {
     exclude: [
@@ -62,9 +53,7 @@ async function bootstrap() {
     throw err;
   }
   const displayHost = host === '0.0.0.0' ? 'localhost' : host;
-  console.log(`🚀 Mock K8s API Server is running on http://${displayHost}:${port}/api`);
-  console.log(`📋 Admin dashboard: http://${displayHost}:${port}/admin`);
-  console.log('📊 Ready: redirect handlers + in-memory CR store (see /admin)');
+  console.log(`Mock K8s API Server running on http://${displayHost}:${port}/api`);
 }
 
 bootstrap();

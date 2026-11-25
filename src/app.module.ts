@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { KubernetesModule } from './kubernetes/kubernetes.module';
-import { AdminModule } from './admin/admin.module';
 import { JsonApiHeadersInterceptor } from './kubernetes/interceptors/json-api-headers.interceptor';
 
 @Module({
@@ -12,7 +11,6 @@ import { JsonApiHeadersInterceptor } from './kubernetes/interceptors/json-api-he
       envFilePath: '.env',
     }),
     KubernetesModule,
-    AdminModule,
   ],
   providers: [
     {
