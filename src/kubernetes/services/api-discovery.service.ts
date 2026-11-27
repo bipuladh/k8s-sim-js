@@ -401,6 +401,7 @@ const GROUP_RESOURCES: GroupVersionResources[] = [
     version: 'v1alpha1',
     resources: [
       r('mirrorpeers', 'MirrorPeer', false, CRUD),
+      r('s3configurations', 'S3Configuration', false, CRUD),
       r('protectedapplicationviews', 'ProtectedApplicationView', true, READ),
     ],
   },
@@ -410,6 +411,7 @@ const GROUP_RESOURCES: GroupVersionResources[] = [
     resources: [
       r('placements', 'Placement', true, CRUD),
       r('placementdecisions', 'PlacementDecision', true, CRUD),
+      r('clustercurators', 'ClusterCurator', true, CRUD),
     ],
   },
   {
@@ -418,6 +420,8 @@ const GROUP_RESOURCES: GroupVersionResources[] = [
     resources: [
       r('placementrules', 'PlacementRule', true, CRUD),
       r('subscriptions', 'Subscription', true, CRUD),
+      r('channels', 'Channel', true, CRUD),
+      r('helmreleases', 'HelmRelease', true, CRUD),
     ],
   },
   {
@@ -429,6 +433,181 @@ const GROUP_RESOURCES: GroupVersionResources[] = [
     group: 'groupsnapshot.storage.k8s.io',
     version: 'v1beta1',
     resources: [r('volumegroupsnapshotclasses', 'VolumeGroupSnapshotClass', false, CRUD)],
+  },
+  // --- ACM / MCE groups ---
+  {
+    group: 'operator.open-cluster-management.io',
+    version: 'v1',
+    resources: [r('multiclusterhubs', 'MultiClusterHub', true, CRUD)],
+  },
+  {
+    group: 'multicluster.openshift.io',
+    version: 'v1',
+    resources: [r('multiclusterengines', 'MultiClusterEngine', true, CRUD)],
+  },
+  {
+    group: 'cluster.open-cluster-management.io',
+    version: 'v1',
+    resources: [r('managedclusters', 'ManagedCluster', false, CRUD)],
+  },
+  {
+    group: 'cluster.open-cluster-management.io',
+    version: 'v1beta2',
+    resources: [
+      r('managedclustersets', 'ManagedClusterSet', false, CRUD),
+      r('managedclustersetbindings', 'ManagedClusterSetBinding', true, CRUD),
+    ],
+  },
+  {
+    group: 'internal.open-cluster-management.io',
+    version: 'v1beta1',
+    resources: [r('managedclusterinfos', 'ManagedClusterInfo', true, CRUD)],
+  },
+  {
+    group: 'addon.open-cluster-management.io',
+    version: 'v1alpha1',
+    resources: [
+      r('clustermanagementaddons', 'ClusterManagementAddOn', false, CRUD),
+      r('managedclusteraddons', 'ManagedClusterAddOn', true, CRUD),
+    ],
+  },
+  {
+    group: 'hive.openshift.io',
+    version: 'v1',
+    resources: [
+      r('clusterdeployments', 'ClusterDeployment', true, CRUD),
+      r('clusterclaims', 'ClusterClaim', true, CRUD),
+      r('clusterpools', 'ClusterPool', true, CRUD),
+      r('clusterimagesets', 'ClusterImageSet', false, CRUD),
+      r('clusterprovisions', 'ClusterProvision', true, CRUD),
+      r('machinepools', 'MachinePool', true, CRUD),
+    ],
+  },
+  {
+    group: 'extensions.hive.openshift.io',
+    version: 'v1beta1',
+    resources: [r('agentclusterinstalls', 'AgentClusterInstall', true, CRUD)],
+  },
+  {
+    group: 'agent-install.openshift.io',
+    version: 'v1beta1',
+    resources: [
+      r('agents', 'Agent', true, CRUD),
+      r('agentserviceconfigs', 'AgentServiceConfig', false, CRUD),
+      r('infraenvs', 'InfraEnv', true, CRUD),
+      r('nmstateconfigs', 'NMStateConfig', true, CRUD),
+    ],
+  },
+  {
+    group: 'discovery.open-cluster-management.io',
+    version: 'v1',
+    resources: [
+      r('discoveredclusters', 'DiscoveredCluster', true, CRUD),
+      r('discoveryconfigs', 'DiscoveryConfig', true, CRUD),
+    ],
+  },
+  {
+    group: 'policy.open-cluster-management.io',
+    version: 'v1',
+    resources: [
+      r('policies', 'Policy', true, CRUD),
+      r('placementbindings', 'PlacementBinding', true, CRUD),
+    ],
+  },
+  {
+    group: 'policy.open-cluster-management.io',
+    version: 'v1beta1',
+    resources: [
+      r('policysets', 'PolicySet', true, CRUD),
+      r('policyautomations', 'PolicyAutomation', true, CRUD),
+    ],
+  },
+  {
+    group: 'tower.ansible.com',
+    version: 'v1alpha1',
+    resources: [
+      r('ansiblejobs', 'AnsibleJob', true, CRUD),
+      r('ansibleworkflows', 'AnsibleWorkflow', true, CRUD),
+    ],
+  },
+  {
+    group: 'argoproj.io',
+    version: 'v1alpha1',
+    resources: [
+      r('applications', 'Application', true, CRUD),
+      r('applicationsets', 'ApplicationSet', true, CRUD),
+    ],
+  },
+  {
+    group: 'argoproj.io',
+    version: 'v1beta1',
+    resources: [r('argocds', 'ArgoCD', true, CRUD)],
+  },
+  {
+    group: 'apps.open-cluster-management.io',
+    version: 'v1alpha1',
+    resources: [r('subscriptionreports', 'SubscriptionReport', true, READ)],
+  },
+  {
+    group: 'apps.open-cluster-management.io',
+    version: 'v1beta1',
+    resources: [r('gitopsclusters', 'GitOpsCluster', true, CRUD)],
+  },
+  {
+    group: 'hypershift.openshift.io',
+    version: 'v1beta1',
+    resources: [
+      r('hostedclusters', 'HostedCluster', true, CRUD),
+      r('nodepools', 'NodePool', true, CRUD),
+    ],
+  },
+  {
+    group: 'metal3.io',
+    version: 'v1alpha1',
+    resources: [r('baremetalhosts', 'BareMetalHost', true, CRUD)],
+  },
+  {
+    group: 'submarineraddon.open-cluster-management.io',
+    version: 'v1alpha1',
+    resources: [r('submarinerconfigs', 'SubmarinerConfig', true, CRUD)],
+  },
+  {
+    group: 'capi-provider.agent-install.openshift.io',
+    version: 'v1beta1',
+    resources: [r('agentmachines', 'AgentMachine', true, CRUD)],
+  },
+  {
+    group: 'search.open-cluster-management.io',
+    version: 'v1alpha1',
+    resources: [r('searches', 'Search', false, CRUD)],
+  },
+  {
+    group: 'rbac.open-cluster-management.io',
+    version: 'v1beta1',
+    resources: [r('multiclusterroleassignments', 'MulticlusterRoleAssignment', true, CRUD)],
+  },
+  {
+    group: 'clusterview.open-cluster-management.io',
+    version: 'v1',
+    resources: [
+      r('managedclusters', 'ManagedCluster', false, READ),
+      r('managedclustersets', 'ManagedClusterSet', false, READ),
+    ],
+  },
+  {
+    group: 'view.open-cluster-management.io',
+    version: 'v1beta1',
+    resources: [r('managedclusterviews', 'ManagedClusterView', true, CRUD)],
+  },
+  {
+    group: 'action.open-cluster-management.io',
+    version: 'v1beta1',
+    resources: [r('managedclusteractions', 'ManagedClusterAction', true, CRUD)],
+  },
+  {
+    group: 'observability.open-cluster-management.io',
+    version: 'v1beta2',
+    resources: [r('multiclusterobservabilities', 'MultiClusterObservability', false, CRUD)],
   },
 ];
 

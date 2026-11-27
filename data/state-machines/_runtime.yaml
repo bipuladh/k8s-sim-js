@@ -1,0 +1,121 @@
+apiVersion: local.storage.openshift.io/v1alpha1
+kind: LocalVolumeDiscovery
+transitions:
+  - delay: 500
+    patch:
+      status:
+        phase: Discovering
+    creates:
+      - apiVersion: local.storage.openshift.io/v1alpha1
+        kind: LocalVolumeDiscoveryResult
+        metadata:
+          name: discovery-result-node-1
+          labels:
+            discovery-result-node: node-1
+        spec:
+          nodeName: node-1
+        status:
+          discoveredDevices:
+            - deviceID: /dev/sdb
+              path: /dev/sdb
+              size: 3840755982336
+              type: disk
+              property: NonRotational
+              status:
+                state: Available
+              model: SSD
+              vendor: MOCK
+              serial: SN1
+              fstype: ''
+  - delay: 2000
+    patch:
+      status:
+        phase: Succeeded
+id: sm-1795586890832-rj5u
+---
+apiVersion: local.storage.openshift.io/v1alpha1
+kind: LocalVolumeSet
+transitions:
+  - delay: 500
+    patch:
+      status:
+        conditions:
+          - type: Available
+            status: 'True'
+    creates:
+      - apiVersion: storage.k8s.io/v1
+        kind: StorageClass
+        metadata:
+          name: ${parent.metadata.name}
+          namespace: null
+        provisioner: kubernetes.io/no-provisioner
+        volumeBindingMode: WaitForFirstConsumer
+      - apiVersion: v1
+        kind: PersistentVolume
+        metadata:
+          name: local-pv-1
+          namespace: null
+        spec:
+          capacity:
+            storage: 3576Gi
+          volumeMode: Block
+          storageClassName: ibm-spectrum-fusion-local
+          local:
+            path: /dev/sdb
+        status:
+          phase: Available
+id: sm-1795586890832-86ni
+---
+apiVersion: ocs.openshift.io/v1
+kind: StorageCluster
+transitions:
+  - delay: 1000
+    patch:
+      status:
+        phase: Progressing
+    creates:
+      - apiVersion: ceph.rook.io/v1
+        kind: CephCluster
+        metadata:
+          name: cephcluster
+          namespace: ${parent.metadata.namespace}
+        ownerRef: true
+      - apiVersion: noobaa.io/v1alpha1
+        kind: NooBaa
+        metadata:
+          name: noobaa
+          namespace: ${parent.metadata.namespace}
+        ownerRef: true
+  - delay: 5000
+    patch:
+      status:
+        phase: Ready
+id: sm-1795586890832-p6h7
+---
+apiVersion: ceph.rook.io/v1
+kind: CephCluster
+transitions:
+  - delay: 1000
+    patch:
+      status:
+        phase: Progressing
+  - delay: 3000
+    patch:
+      status:
+        phase: Ready
+        ceph:
+          health: HEALTH_OK
+id: sm-1795586890832-9z8x
+---
+apiVersion: noobaa.io/v1alpha1
+kind: NooBaa
+transitions:
+  - delay: 1000
+    patch:
+      status:
+        phase: Connecting
+  - delay: 3000
+    patch:
+      status:
+        phase: Ready
+id: sm-1795586890832-vg2u

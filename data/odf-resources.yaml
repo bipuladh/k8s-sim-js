@@ -6,6 +6,8 @@ metadata:
   name: ocs-storagecluster-ceph-rbd
   annotations:
     description: Provides RWO and RWX Ceph Block Storage
+  labels:
+    ramendr.openshift.io/storageid: mock-storage-id-rbd-001
 provisioner: openshift-storage.rbd.csi.ceph.com
 reclaimPolicy: Delete
 allowVolumeExpansion: true
@@ -20,6 +22,8 @@ metadata:
   name: ocs-storagecluster-cephfs
   annotations:
     description: Provides RWO and RWX CephFS Storage
+  labels:
+    ramendr.openshift.io/storageid: mock-storage-id-cephfs-001
 provisioner: openshift-storage.cephfs.csi.ceph.com
 reclaimPolicy: Delete
 allowVolumeExpansion: true

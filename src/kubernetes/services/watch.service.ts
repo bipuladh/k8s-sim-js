@@ -43,6 +43,11 @@ export class WatchService {
     });
   }
 
+  // ponytail: reverse map, add entries if more aliases appear
+  private static readonly REVERSE_ALIASES: Record<string, string[]> = {
+    'cluster.open-cluster-management.io/v1': ['clusterview.open-cluster-management.io/v1'],
+  };
+
   emit(type: WatchEventType, resource: Record<string, unknown>): void {
     const apiVersion = resource.apiVersion as string;
     const kind = resource.kind as string;
@@ -52,9 +57,10 @@ export class WatchService {
 
     const event: WatchEvent = { type, object: resource };
     const msg = JSON.stringify(event);
+    const matchVersions = [apiVersion, ...(WatchService.REVERSE_ALIASES[apiVersion] || [])];
 
     for (const client of this.clients) {
-      if (client.apiVersion !== apiVersion) continue;
+      if (!matchVersions.includes(client.apiVersion)) continue;
       if (client.kind !== kind) continue;
       if (client.namespace && client.namespace !== ns) continue;
       if (client.name && client.name !== name) continue;
@@ -63,7 +69,7 @@ export class WatchService {
       } catch {}
     }
 
-    this.events.emit('mutation', { type, apiVersion, kind, name, namespace: ns });
+    this.events.emit('mutation', { type, apiVersion, kind, name, namespace: ns, object: resource });
   }
 
   private parseWatchUrl(url: string): Omit<WatchClient, 'ws'> | null {

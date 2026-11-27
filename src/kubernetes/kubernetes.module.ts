@@ -9,6 +9,7 @@ import { LocalesController } from './controllers/locales.controller';
 import { ConsoleMiscController } from './controllers/console-misc.controller';
 import { OlmController } from './controllers/olm.controller';
 import { PrometheusController } from './controllers/prometheus.controller';
+import { SearchController } from './controllers/search.controller';
 import { DataService } from './services/data.service';
 import { PersistentStorageService } from './services/persistent-storage.service';
 import { CrApiService } from './services/cr-api.service';
@@ -28,6 +29,7 @@ import { StateMachineService } from './services/state-machine.service';
     ConsoleMiscController,
     OlmController,
     PrometheusController,
+    SearchController,
     KubernetesFallbackController,
   ],
   providers: [

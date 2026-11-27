@@ -1,0 +1,529 @@
+# ACM cluster-level seed resources for realistic console views
+# Covers: cluster lifecycle, add-ons, governance, applications, credentials, search
+
+# ============================================================
+# Cluster Lifecycle — ClusterImageSets, ClusterDeployment
+# ============================================================
+---
+apiVersion: hive.openshift.io/v1
+kind: ClusterImageSet
+metadata:
+  name: img4.17.0-multi
+  labels:
+    channel: fast
+    visible: "true"
+spec:
+  releaseImage: quay.io/openshift-release-dev/ocp-release:4.17.0-multi
+---
+apiVersion: hive.openshift.io/v1
+kind: ClusterImageSet
+metadata:
+  name: img4.16.4-multi
+  labels:
+    channel: stable
+    visible: "true"
+spec:
+  releaseImage: quay.io/openshift-release-dev/ocp-release:4.16.4-multi
+---
+apiVersion: hive.openshift.io/v1
+kind: ClusterDeployment
+metadata:
+  name: managed-1
+  namespace: managed-1
+  labels:
+    cloud: Amazon
+    vendor: OpenShift
+    cluster.open-cluster-management.io/clusterset: global
+spec:
+  baseDomain: example.com
+  clusterName: managed-1
+  installed: true
+  platform:
+    aws:
+      region: us-west-2
+      credentialsSecretRef:
+        name: managed-1-aws-creds
+  provisioning:
+    imageSetRef:
+      name: img4.17.0-multi
+    installConfigSecretRef:
+      name: managed-1-install-config
+status:
+  clusterVersionStatus:
+    desired:
+      version: "4.17.0"
+    history:
+      - state: Completed
+        version: "4.17.0"
+    observedGeneration: 1
+  conditions:
+    - type: Hibernating
+      status: "False"
+      reason: Running
+    - type: Unreachable
+      status: "False"
+      reason: ClusterReachable
+  installedTimestamp: "2024-06-15T10:30:00Z"
+  webConsoleURL: https://console.managed-1.example.com
+  apiURL: https://api.managed-1.example.com:6443
+
+# ============================================================
+# Add-ons — ClusterManagementAddOns + ManagedClusterAddOns
+# ============================================================
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  name: application-manager
+spec:
+  addOnMeta:
+    displayName: Application Manager
+    description: Manages application lifecycle across clusters
+status:
+  defaultconfigReferences: []
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  name: config-policy-controller
+spec:
+  addOnMeta:
+    displayName: Config Policy Controller
+    description: Manages configuration policies
+status:
+  defaultconfigReferences: []
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  name: governance-policy-framework
+spec:
+  addOnMeta:
+    displayName: Governance Policy Framework
+    description: Policy framework for governance
+status:
+  defaultconfigReferences: []
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  name: cert-policy-controller
+spec:
+  addOnMeta:
+    displayName: Certificate Policy Controller
+    description: Manages certificate policies
+status:
+  defaultconfigReferences: []
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  name: search-collector
+spec:
+  addOnMeta:
+    displayName: Search Collector
+    description: Collects cluster resources for search
+status:
+  defaultconfigReferences: []
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  name: work-manager
+spec:
+  addOnMeta:
+    displayName: Work Manager
+    description: Manages ManifestWorks on managed clusters
+status:
+  defaultconfigReferences: []
+---
+# ManagedClusterAddOns for local-cluster
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ManagedClusterAddOn
+metadata:
+  name: application-manager
+  namespace: local-cluster
+spec:
+  installNamespace: open-cluster-management-agent-addon
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: ProbeAvailable
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ManagedClusterAddOn
+metadata:
+  name: config-policy-controller
+  namespace: local-cluster
+spec:
+  installNamespace: open-cluster-management-agent-addon
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: ProbeAvailable
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ManagedClusterAddOn
+metadata:
+  name: governance-policy-framework
+  namespace: local-cluster
+spec:
+  installNamespace: open-cluster-management-agent-addon
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: ProbeAvailable
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ManagedClusterAddOn
+metadata:
+  name: search-collector
+  namespace: local-cluster
+spec:
+  installNamespace: open-cluster-management-agent-addon
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: ProbeAvailable
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ManagedClusterAddOn
+metadata:
+  name: work-manager
+  namespace: local-cluster
+spec:
+  installNamespace: open-cluster-management-agent-addon
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: ProbeAvailable
+---
+# ManagedClusterAddOns for managed-1
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ManagedClusterAddOn
+metadata:
+  name: application-manager
+  namespace: managed-1
+spec:
+  installNamespace: open-cluster-management-agent-addon
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: ProbeAvailable
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ManagedClusterAddOn
+metadata:
+  name: config-policy-controller
+  namespace: managed-1
+spec:
+  installNamespace: open-cluster-management-agent-addon
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: ProbeAvailable
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ManagedClusterAddOn
+metadata:
+  name: governance-policy-framework
+  namespace: managed-1
+spec:
+  installNamespace: open-cluster-management-agent-addon
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: ProbeAvailable
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ManagedClusterAddOn
+metadata:
+  name: search-collector
+  namespace: managed-1
+spec:
+  installNamespace: open-cluster-management-agent-addon
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: ProbeAvailable
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ManagedClusterAddOn
+metadata:
+  name: work-manager
+  namespace: managed-1
+spec:
+  installNamespace: open-cluster-management-agent-addon
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: ProbeAvailable
+
+# ============================================================
+# Governance — Policy, PlacementBinding, PolicySet
+# ============================================================
+---
+apiVersion: policy.open-cluster-management.io/v1
+kind: Policy
+metadata:
+  name: policy-namespace-enforce
+  namespace: open-cluster-management
+  annotations:
+    policy.open-cluster-management.io/standards: NIST SP 800-53
+    policy.open-cluster-management.io/categories: CM Configuration Management
+    policy.open-cluster-management.io/controls: CM-2 Baseline Configuration
+spec:
+  disabled: false
+  remediationAction: enforce
+  policy-templates:
+    - objectDefinition:
+        apiVersion: policy.open-cluster-management.io/v1
+        kind: ConfigurationPolicy
+        metadata:
+          name: policy-namespace-enforce
+        spec:
+          remediationAction: enforce
+          severity: low
+          namespaceSelector:
+            include:
+              - default
+          object-templates:
+            - complianceType: musthave
+              objectDefinition:
+                apiVersion: v1
+                kind: Namespace
+                metadata:
+                  name: prod
+status:
+  compliant: Compliant
+  status:
+    - clustername: local-cluster
+      clusternamespace: local-cluster
+      compliant: Compliant
+    - clustername: managed-1
+      clusternamespace: managed-1
+      compliant: Compliant
+---
+apiVersion: policy.open-cluster-management.io/v1
+kind: Policy
+metadata:
+  name: policy-cert-expiry
+  namespace: open-cluster-management
+  annotations:
+    policy.open-cluster-management.io/standards: NIST SP 800-53
+    policy.open-cluster-management.io/categories: SC System and Communications Protection
+    policy.open-cluster-management.io/controls: SC-12 Cryptographic Key Establishment
+spec:
+  disabled: false
+  remediationAction: inform
+  policy-templates:
+    - objectDefinition:
+        apiVersion: policy.open-cluster-management.io/v1
+        kind: CertificatePolicy
+        metadata:
+          name: policy-cert-expiry
+        spec:
+          minimumDuration: 300h
+          severity: medium
+status:
+  compliant: NonCompliant
+  status:
+    - clustername: local-cluster
+      clusternamespace: local-cluster
+      compliant: Compliant
+    - clustername: managed-1
+      clusternamespace: managed-1
+      compliant: NonCompliant
+---
+apiVersion: policy.open-cluster-management.io/v1beta1
+kind: PolicySet
+metadata:
+  name: acm-hardening
+  namespace: open-cluster-management
+spec:
+  description: Policies for ACM hardening
+  policies:
+    - policy-namespace-enforce
+    - policy-cert-expiry
+status:
+  compliant: NonCompliant
+  statusMessage: "1 of 2 policies compliant"
+---
+apiVersion: policy.open-cluster-management.io/v1
+kind: PlacementBinding
+metadata:
+  name: binding-policy-namespace
+  namespace: open-cluster-management
+spec:
+  placementRef:
+    apiGroup: cluster.open-cluster-management.io
+    kind: Placement
+    name: dr-placement
+  subjects:
+    - apiGroup: policy.open-cluster-management.io
+      kind: Policy
+      name: policy-namespace-enforce
+    - apiGroup: policy.open-cluster-management.io
+      kind: Policy
+      name: policy-cert-expiry
+status: {}
+
+# ============================================================
+# Applications — Channel, Subscription, Application
+# ============================================================
+---
+apiVersion: apps.open-cluster-management.io/v1
+kind: Channel
+metadata:
+  name: bookinfo-channel
+  namespace: open-cluster-management
+spec:
+  type: GitHub
+  pathname: https://github.com/stolostron/application-samples.git
+---
+apiVersion: apps.open-cluster-management.io/v1
+kind: Subscription
+metadata:
+  name: bookinfo-subscription
+  namespace: open-cluster-management
+  annotations:
+    apps.open-cluster-management.io/github-path: bookinfo
+    apps.open-cluster-management.io/git-branch: main
+  labels:
+    app: bookinfo
+spec:
+  channel: open-cluster-management/bookinfo-channel
+  placement:
+    placementRef:
+      kind: Placement
+      name: dr-placement
+status:
+  phase: Propagated
+  message: Active
+  statuses: {}
+---
+apiVersion: app.k8s.io/v1beta1
+kind: Application
+metadata:
+  name: bookinfo
+  namespace: open-cluster-management
+  labels:
+    app: bookinfo
+spec:
+  componentKinds:
+    - group: apps.open-cluster-management.io
+      kind: Subscription
+  descriptor: {}
+  selector:
+    matchLabels:
+      app: bookinfo
+
+# ============================================================
+# Credentials — provider credential Secrets
+# ============================================================
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: aws-credentials
+  namespace: open-cluster-management
+  labels:
+    cluster.open-cluster-management.io/credentials: ""
+    cluster.open-cluster-management.io/type: aws
+type: Opaque
+data:
+  aws_access_key_id: bW9jay1hY2Nlc3Mta2V5
+  aws_secret_access_key: bW9jay1zZWNyZXQta2V5
+  baseDomain: ZXhhbXBsZS5jb20=
+  pullSecret: e30=
+  ssh-privatekey: ""
+  ssh-publickey: ""
+
+# ============================================================
+# Search
+# ============================================================
+---
+apiVersion: search.open-cluster-management.io/v1alpha1
+kind: Search
+metadata:
+  name: search-v2-operator
+  namespace: open-cluster-management
+spec:
+  dbStorage:
+    size: 10Gi
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+      reason: SearchOperatorReady
+
+# ============================================================
+# OLM Subscription (operators.coreos.com) — ACM operator
+# ============================================================
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: advanced-cluster-management
+  namespace: open-cluster-management
+spec:
+  channel: release-2.12
+  installPlanApproval: Automatic
+  name: advanced-cluster-management
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+status:
+  currentCSV: advanced-cluster-management.v2.12.0
+  installedCSV: advanced-cluster-management.v2.12.0
+  state: AtLatestKnown
+# ============================================================
+# ClusterServiceVersion — ACM operator CSV
+# ============================================================
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: ClusterServiceVersion
+metadata:
+  name: advanced-cluster-management.v2.12.0
+  namespace: open-cluster-management
+spec:
+  displayName: Advanced Cluster Management for Kubernetes
+  version: 2.12.0
+  install:
+    strategy: deployment
+  customresourcedefinitions:
+    owned:
+      - name: multiclusterhubs.operator.open-cluster-management.io
+        version: v1
+        kind: MultiClusterHub
+  maturity: stable
+status:
+  phase: Succeeded
+  reason: InstallSucceeded
+
+# ============================================================
+# StorageClass (watched by backend for cluster info)
+# ============================================================
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3-csi
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+  encrypted: "true"
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true

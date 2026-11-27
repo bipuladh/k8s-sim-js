@@ -1,0 +1,294 @@
+# ACM + MCO seed resources for basic console views
+# ManagedClusterSet (global default)
+---
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSet
+metadata:
+  name: global
+spec:
+  clusterSelector:
+    selectorType: ExclusiveClusterSetLabel
+status:
+  conditions:
+    - type: ClusterSetEmpty
+      status: "False"
+      reason: ClustersSelected
+---
+# ManagedClusterSetBinding for open-cluster-management ns
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSetBinding
+metadata:
+  name: global
+  namespace: open-cluster-management
+spec:
+  clusterSet: global
+status:
+  conditions:
+    - type: Bound
+      status: "True"
+      reason: ClusterSetBound
+---
+# A second managed cluster for MCO DR views
+apiVersion: cluster.open-cluster-management.io/v1
+kind: ManagedCluster
+metadata:
+  name: managed-1
+  labels:
+    name: managed-1
+    cloud: Amazon
+    vendor: OpenShift
+    cluster.open-cluster-management.io/clusterset: global
+spec:
+  hubAcceptsClient: true
+  leaseDurationSeconds: 60
+status:
+  conditions:
+    - type: ManagedClusterConditionAvailable
+      status: "True"
+      reason: ManagedClusterAvailable
+    - type: ManagedClusterJoined
+      status: "True"
+      reason: ManagedClusterJoined
+    - type: HubAcceptedManagedCluster
+      status: "True"
+      reason: HubClusterAdminAccepted
+  version:
+    kubernetes: v1.31.0
+  clusterClaims:
+    - name: id.k8s.io
+      value: managed-1
+    - name: platform.open-cluster-management.io
+      value: AWS
+    - name: product.open-cluster-management.io
+      value: OpenShift
+---
+apiVersion: internal.open-cluster-management.io/v1beta1
+kind: ManagedClusterInfo
+metadata:
+  name: managed-1
+  namespace: managed-1
+spec: {}
+status:
+  conditions:
+    - type: ManagedClusterInfoSynced
+      status: "True"
+  version: v1.31.0
+  kubeVendor: OpenShift
+  cloudVendor: Amazon
+  consoleURL: https://console.managed-1.example.com
+---
+# Namespace for managed-1
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: managed-1
+status:
+  phase: Active
+---
+# MirrorPeer for MCO DR
+apiVersion: multicluster.odf.openshift.io/v1alpha1
+kind: MirrorPeer
+metadata:
+  name: mirror-peer-local-managed
+spec:
+  items:
+    - clusterName: local-cluster
+      storageClusterRef:
+        name: ocs-storagecluster
+        namespace: openshift-storage
+    - clusterName: managed-1
+      storageClusterRef:
+        name: ocs-storagecluster
+        namespace: openshift-storage
+  manageS3: true
+  type: async
+status:
+  phase: ExchangedSecret
+---
+# DRPolicy
+apiVersion: ramendr.openshift.io/v1alpha1
+kind: DRPolicy
+metadata:
+  name: dr-policy-async
+spec:
+  drClusters:
+    - local-cluster
+    - managed-1
+  schedulingInterval: 5m
+status:
+  conditions:
+    - type: Validated
+      status: "True"
+      reason: Succeeded
+---
+# DRCluster entries
+apiVersion: ramendr.openshift.io/v1alpha1
+kind: DRCluster
+metadata:
+  name: local-cluster
+spec:
+  cidrs: []
+  clusterFence: Unfenced
+  region: us-east-1
+  s3ProfileName: s3-profile-local
+status:
+  conditions:
+    - type: Validated
+      status: "True"
+      reason: Succeeded
+  phase: Available
+---
+apiVersion: ramendr.openshift.io/v1alpha1
+kind: DRCluster
+metadata:
+  name: managed-1
+spec:
+  cidrs: []
+  clusterFence: Unfenced
+  region: us-west-2
+  s3ProfileName: s3-profile-managed
+status:
+  conditions:
+    - type: Validated
+      status: "True"
+      reason: Succeeded
+  phase: Available
+---
+# DRClusterConfig
+apiVersion: ramendr.openshift.io/v1alpha1
+kind: DRClusterConfig
+metadata:
+  name: local-cluster
+spec:
+  clusterID: mock-local-cluster-id
+  replicationClassSelector: {}
+  storageClassSelector: {}
+status:
+  conditions:
+    - type: Validated
+      status: "True"
+---
+# Placement for DR (used by PlacementDecision)
+apiVersion: cluster.open-cluster-management.io/v1beta1
+kind: Placement
+metadata:
+  name: dr-placement
+  namespace: open-cluster-management
+spec:
+  clusterSets:
+    - global
+status:
+  conditions:
+    - type: PlacementSatisfied
+      status: "True"
+  numberOfSelectedClusters: 1
+---
+# PlacementDecision
+apiVersion: cluster.open-cluster-management.io/v1beta1
+kind: PlacementDecision
+metadata:
+  name: dr-placement-decision-1
+  namespace: open-cluster-management
+  labels:
+    cluster.open-cluster-management.io/placement: dr-placement
+spec: {}
+status:
+  decisions:
+    - clusterName: local-cluster
+      reason: ""
+---
+# Authentication (config.openshift.io) — needed by /hub endpoint
+apiVersion: config.openshift.io/v1
+kind: Authentication
+metadata:
+  name: cluster
+spec:
+  type: IntegratedOAuth
+---
+# ConfigMap console-public (watched by ACM backend)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: console-public
+  namespace: openshift-config-managed
+data:
+  consoleURL: https://localhost:9000
+---
+# StorageSystem for MCO
+apiVersion: odf.openshift.io/v1alpha1
+kind: StorageSystem
+metadata:
+  name: ocs-storagecluster-storagesystem
+  namespace: openshift-storage
+spec:
+  kind: storagecluster.ocs.openshift.io/v1
+  name: ocs-storagecluster
+  namespace: openshift-storage
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: Ready
+---
+# Service cluster-proxy-addon-user (watched by ACM backend)
+apiVersion: v1
+kind: Service
+metadata:
+  name: cluster-proxy-addon-user
+  namespace: multicluster-engine
+spec:
+  ports:
+    - port: 443
+      targetPort: 8443
+  type: ClusterIP
+# ============================================================
+# OLM Subscription + CSV — odf-multicluster-orchestrator
+# ============================================================
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: odf-multicluster-orchestrator
+  namespace: openshift-operators
+spec:
+  channel: stable-4.17
+  installPlanApproval: Automatic
+  name: odf-multicluster-orchestrator
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+status:
+  currentCSV: odf-multicluster-orchestrator.v4.17.0
+  installedCSV: odf-multicluster-orchestrator.v4.17.0
+  state: AtLatestKnown
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: ClusterServiceVersion
+metadata:
+  name: odf-multicluster-orchestrator.v4.17.0
+  namespace: openshift-operators
+spec:
+  displayName: ODF Multicluster Orchestrator
+  version: 4.17.0
+  install:
+    strategy: deployment
+  customresourcedefinitions:
+    owned:
+      - name: mirrorpeers.multicluster.odf.openshift.io
+        version: v1alpha1
+        kind: MirrorPeer
+  maturity: stable
+status:
+  phase: Succeeded
+  reason: InstallSucceeded
+# ============================================================
+# odf-client-info ConfigMap — storage provider info per cluster
+# ============================================================
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: odf-client-info
+  namespace: openshift-operators
+data:
+  local-cluster_ocs-storagecluster: '{"clusterID":"","name":"ocs-storagecluster","providerInfo":{"version":"4.17.0-0.stable","deploymentType":"internal","cephClusterFSID":"aaaa1111-bbbb-cccc-dddd-eeee2222ffff","storageProviderEndpoint":"","namespacedName":{"name":"ocs-storagecluster","namespace":"openshift-storage"},"providerManagedClusterName":"local-cluster"}}'
+  managed-1_ocs-storagecluster: '{"clusterID":"","name":"ocs-storagecluster","providerInfo":{"version":"4.17.0-0.stable","deploymentType":"internal","cephClusterFSID":"11112222-3333-4444-5555-666677778888","storageProviderEndpoint":"","namespacedName":{"name":"ocs-storagecluster","namespace":"openshift-storage"},"providerManagedClusterName":"managed-1"}}'

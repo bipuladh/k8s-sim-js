@@ -51,6 +51,23 @@ export class KubernetesConsoleController {
     };
   }
 
+  @Post('apis/authentication.k8s.io/v1/tokenreviews')
+  createTokenReview(@Body() body: { spec?: { token?: string } }) {
+    return {
+      apiVersion: 'authentication.k8s.io/v1',
+      kind: 'TokenReview',
+      spec: body.spec,
+      status: {
+        authenticated: true,
+        user: {
+          username: 'kube:admin',
+          uid: 'mock-uid-001',
+          groups: ['system:cluster-admins', 'system:authenticated'],
+        },
+      },
+    };
+  }
+
   @Post('apis/authorization.k8s.io/v1/selfsubjectaccessreviews')
   createSelfSubjectAccessReview(@Body() body: { spec?: unknown }) {
     return {
