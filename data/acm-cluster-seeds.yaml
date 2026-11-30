@@ -443,7 +443,7 @@ metadata:
 type: Opaque
 data:
   aws_access_key_id: bW9jay1hY2Nlc3Mta2V5
-  aws_secret_access_key: bW9jay1zZWNyZXQta2V5
+  aws_secret_access_key: ""
   baseDomain: ZXhhbXBsZS5jb20=
   pullSecret: e30=
   ssh-privatekey: ""
