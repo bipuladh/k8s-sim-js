@@ -52,6 +52,21 @@ async function bootstrap() {
     'clusterview.open-cluster-management.io/v1': 'cluster.open-cluster-management.io/v1',
   };
 
+  // Direct oc/kubectl support: rewrite bare K8s paths to the /api/kubernetes/ prefix
+  app.use((req: any, res: any, next: any) => {
+    if (req.path === '/version') {
+      return res.json({ major: '1', minor: '31', gitVersion: 'v1.31.0-mock', platform: 'linux/amd64' });
+    }
+    if (!req.path.startsWith('/api/kubernetes/')) {
+      if (req.path === '/apis' || req.path.startsWith('/apis/')) {
+        req.url = '/api/kubernetes' + req.url;
+      } else if (req.path === '/api' || req.path.startsWith('/api/')) {
+        req.url = '/api/kubernetes' + req.url;
+      }
+    }
+    next();
+  });
+
   app.use((req: any, res: any, next: any) => {
     if (req.method !== 'GET' || req.query?.watch === undefined || !req.path?.startsWith('/api/kubernetes/')) {
       return next();
