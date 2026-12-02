@@ -57,7 +57,7 @@ async function bootstrap() {
     if (req.path === '/version') {
       return res.json({ major: '1', minor: '31', gitVersion: 'v1.31.0-mock', platform: 'linux/amd64' });
     }
-    if (!req.path.startsWith('/api/kubernetes/')) {
+    if (!req.path.startsWith('/api/kubernetes/') && !req.path.startsWith('/api/prometheus/')) {
       if (req.path === '/apis' || req.path.startsWith('/apis/')) {
         req.url = '/api/kubernetes' + req.url;
       } else if (req.path === '/api' || req.path.startsWith('/api/')) {

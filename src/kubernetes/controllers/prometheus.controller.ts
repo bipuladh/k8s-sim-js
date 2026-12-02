@@ -15,9 +15,31 @@ const CLUSTER = {
   nodes: 3,
 };
 
+type LabeledResult = { metric: Record<string, string>; value: [number, string] };
+type LabeledMatcher = [test: (q: string) => boolean, results: () => LabeledResult[]];
 type QueryMatcher = [test: (q: string) => boolean, value: number];
 
 const h = (s: string) => (q: string) => q.includes(s);
+
+const STORAGE_SYSTEM = 'storagecluster.ocs.openshift.io/v1/openshift-storage/ocs-storagecluster';
+
+const ODF_METRIC_LABELS = {
+  storage_system: STORAGE_SYSTEM,
+  target_namespace: 'openshift-storage',
+  managedBy: 'ocs-storagecluster',
+  target_kind: 'storagecluster.ocs.openshift.io/v1',
+};
+
+const odfSystemMapJoin = (innerMetric: string, value: string): LabeledMatcher => [
+  q => h('odf_system_map')(q) && h(innerMetric)(q),
+  () => [{ metric: ODF_METRIC_LABELS, value: [Date.now() / 1000, value] }],
+];
+
+const LABELED_MATCHERS: LabeledMatcher[] = [
+  odfSystemMapJoin('odf_system_health_status', '0'),
+  odfSystemMapJoin('odf_system_raw_capacity_total_bytes', '10995116277760'),
+  odfSystemMapJoin('odf_system_raw_capacity_used_bytes', '1099511627776'),
+];
 
 const MATCHERS: QueryMatcher[] = [
   // CPU
@@ -93,6 +115,13 @@ const MATCHERS: QueryMatcher[] = [
   [h('ocs_pool_mirroring_status'), 0],
 ];
 
+function matchLabeled(query: string): LabeledResult[] | null {
+  for (const [test, results] of LABELED_MATCHERS) {
+    if (test(query)) return results();
+  }
+  return null;
+}
+
 function matchQuery(query: string): number | null {
   for (const [test, value] of MATCHERS) {
     if (test(query)) return value;
@@ -100,7 +129,10 @@ function matchQuery(query: string): number | null {
   return null;
 }
 
-function instantResult(value: number | null) {
+function instantResult(value: number | null, labeledResults?: LabeledResult[] | null) {
+  if (labeledResults) {
+    return { status: 'success', data: { resultType: 'vector', result: labeledResults } };
+  }
   if (value === null) return { status: 'success', data: { resultType: 'vector', result: [] } };
   return {
     status: 'success',
@@ -111,7 +143,19 @@ function instantResult(value: number | null) {
   };
 }
 
-function rangeResult(value: number | null, start: number, end: number, step: number) {
+function rangeResult(value: number | null, start: number, end: number, step: number, labeledResults?: LabeledResult[] | null) {
+  if (labeledResults) {
+    const values: [number, string][] = [];
+    const baseVal = Number(labeledResults[0].value[1]);
+    for (let t = start; t <= end; t += step) {
+      const jitter = baseVal * (0.95 + Math.random() * 0.1);
+      values.push([t, String(Number.isInteger(baseVal) ? Math.round(jitter) : +jitter.toFixed(4))]);
+    }
+    return {
+      status: 'success',
+      data: { resultType: 'matrix', result: labeledResults.map(r => ({ metric: r.metric, values })) },
+    };
+  }
   if (value === null) return { status: 'success', data: { resultType: 'matrix', result: [] } };
   const values: [number, string][] = [];
   for (let t = start; t <= end; t += step) {
@@ -129,7 +173,10 @@ export class PrometheusController {
   @Get('query')
   @Post('query')
   query(@QParam('query') query: string) {
-    return instantResult(matchQuery(query || ''));
+    const q = query || '';
+    const labeled = matchLabeled(q);
+    if (labeled) return instantResult(null, labeled);
+    return instantResult(matchQuery(q));
   }
 
   @Get('query_range')
@@ -140,10 +187,13 @@ export class PrometheusController {
     @QParam('end') end: string,
     @QParam('step') step: string,
   ) {
+    const q = query || '';
     const s = Number(start) || Date.now() / 1000 - 3600;
     const e = Number(end) || Date.now() / 1000;
     const st = Number(step) || 60;
-    return rangeResult(matchQuery(query || ''), s, e, st);
+    const labeled = matchLabeled(q);
+    if (labeled) return rangeResult(null, s, e, st, labeled);
+    return rangeResult(matchQuery(q), s, e, st);
   }
 
   @Get('rules')
