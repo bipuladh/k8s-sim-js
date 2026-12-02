@@ -116,42 +116,25 @@ export class KubernetesConsoleController {
 
   @Get('apis/config.openshift.io/v1/clusterversions/version')
   getClusterVersion() {
-    return {
+    return this.dataService.getCustomResource('config.openshift.io/v1', 'ClusterVersion', 'version') ?? {
       apiVersion: 'config.openshift.io/v1',
       kind: 'ClusterVersion',
-      metadata: {
-        name: 'version',
-        uid: 'cv-mock-001',
-        resourceVersion: '1',
-      },
-      spec: {
-        clusterID: 'mock-00000000-0000-0000-0000-000000000000',
-        channel: 'stable-4.17',
-      },
+      metadata: { name: 'version', uid: 'cv-mock-001', resourceVersion: '1' },
+      spec: { clusterID: 'mock-00000000-0000-0000-0000-000000000000', channel: 'stable-4.17' },
       status: {
-        desired: { version: '4.17.0', image: 'quay.io/openshift-release-dev/ocp-release:4.17.0' },
-        history: [
-          {
-            state: 'Completed',
-            version: '4.17.0',
-            image: 'quay.io/openshift-release-dev/ocp-release:4.17.0',
-            startedTime: '2024-01-01T00:00:00Z',
-            completionTime: '2024-01-01T01:00:00Z',
-          },
-        ],
+        desired: { version: '4.17.0' },
+        history: [{ state: 'Completed', version: '4.17.0' }],
         conditions: [
           { type: 'Available', status: 'True', lastTransitionTime: '2024-01-01T01:00:00Z' },
           { type: 'Progressing', status: 'False', lastTransitionTime: '2024-01-01T01:00:00Z' },
-          { type: 'Degraded', status: 'False', lastTransitionTime: '2024-01-01T01:00:00Z' },
         ],
-        availableUpdates: [],
       },
     };
   }
 
   @Get('apis/config.openshift.io/v1/infrastructures/cluster')
   getInfrastructure() {
-    return {
+    return this.dataService.getCustomResource('config.openshift.io/v1', 'Infrastructure', 'cluster') ?? {
       apiVersion: 'config.openshift.io/v1',
       kind: 'Infrastructure',
       metadata: { name: 'cluster', uid: 'infra-mock-001', resourceVersion: '1' },
@@ -161,20 +144,21 @@ export class KubernetesConsoleController {
         platformStatus: { type: 'None' },
         controlPlaneTopology: 'HighlyAvailable',
         infrastructureTopology: 'HighlyAvailable',
-        apiServerURL: 'https://localhost:8444',
+        apiServerURL: 'https://localhost:8443',
       },
     };
   }
 
   @Get('apis/operator.openshift.io/v1/consoles/cluster')
   getConsoleOperatorConfig() {
-    return {
+    return this.dataService.getCustomResource('operator.openshift.io/v1', 'Console', 'cluster') ?? {
       apiVersion: 'operator.openshift.io/v1',
       kind: 'Console',
       metadata: { name: 'cluster', uid: 'console-op-mock-001', resourceVersion: '1' },
       spec: {
         managementState: 'Managed',
         logLevel: 'Normal',
+        plugins: ['odf-console'],
       },
       status: {
         conditions: [

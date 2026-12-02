@@ -31,7 +31,7 @@ transitions:
     patch:
       status:
         phase: Succeeded
-id: sm-1796121718398-mzmx
+id: sm-1796204748066-935z
 ---
 apiVersion: local.storage.openshift.io/v1alpha1
 kind: LocalVolumeSet
@@ -64,7 +64,7 @@ transitions:
             path: /dev/sdb
         status:
           phase: Available
-id: sm-1796121718398-v4nj
+id: sm-1796204748066-hpnj
 ---
 apiVersion: ocs.openshift.io/v1
 kind: StorageCluster
@@ -90,7 +90,7 @@ transitions:
     patch:
       status:
         phase: Ready
-id: sm-1796121718398-80dw
+id: sm-1796204748066-w2fm
 ---
 apiVersion: ceph.rook.io/v1
 kind: CephCluster
@@ -105,7 +105,7 @@ transitions:
         phase: Ready
         ceph:
           health: HEALTH_OK
-id: sm-1796121718398-58tk
+id: sm-1796204748066-n2px
 ---
 apiVersion: noobaa.io/v1alpha1
 kind: NooBaa
@@ -118,4 +118,4 @@ transitions:
     patch:
       status:
         phase: Ready
-id: sm-1796121718398-lurh
+id: sm-1796204748066-t2rq

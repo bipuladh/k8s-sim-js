@@ -11,11 +11,15 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { MockRequestRouterService } from '../services/mock-request-router.service';
+import { ApiDiscoveryService } from '../services/api-discovery.service';
+import { DataService } from '../services/data.service';
 
 @Controller('kubernetes')
 export class KubernetesRedirectedController {
   constructor(
     private readonly router: MockRequestRouterService,
+    private readonly apiDiscovery: ApiDiscoveryService,
+    private readonly dataService: DataService,
   ) {}
 
   private respond(req: Request, res: Response, emptyListApiVersion?: string): unknown {
@@ -61,13 +65,29 @@ export class KubernetesRedirectedController {
 
   // ── API group discovery: /apis/{group} ──
   @Get('apis/:group')
-  apiGroupDiscovery(@Param('group') group: string) {
+  apiGroupDiscovery(@Param('group') group: string, @Res({ passthrough: true }) res: Response) {
+    const known = this.apiDiscovery.getApiGroup(group);
+    if (known) return known;
+
+    const crd = this.dataService.getAllCRDs().find((c) => c.spec.group === group);
+    if (crd) {
+      const version = crd.spec.versions.find((v) => v.storage)?.name ?? crd.spec.versions[0]?.name ?? 'v1';
+      return {
+        kind: 'APIGroup',
+        apiVersion: 'v1',
+        name: group,
+        versions: [{ groupVersion: `${group}/${version}`, version }],
+        preferredVersion: { groupVersion: `${group}/${version}`, version },
+      };
+    }
+
+    res.status(404);
     return {
-      kind: 'APIGroup',
-      apiVersion: 'v1',
-      name: group,
-      versions: [{ groupVersion: `${group}/v1`, version: 'v1' }],
-      preferredVersion: { groupVersion: `${group}/v1`, version: 'v1' },
+      kind: 'Status', apiVersion: 'v1', metadata: {},
+      status: 'Failure',
+      message: `the server could not find the requested resource`,
+      reason: 'NotFound',
+      code: 404,
     };
   }
 

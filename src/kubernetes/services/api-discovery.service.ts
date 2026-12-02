@@ -666,6 +666,11 @@ export class ApiDiscoveryService {
     };
   }
 
+  getApiGroup(group: string): object | null {
+    const entry = API_GROUPS.find((g) => g.name === group);
+    return entry ? { kind: 'APIGroup', apiVersion: 'v1', ...entry } : null;
+  }
+
   getGroupResources(group: string, version: string): object | null {
     const gvr = groupVersionMap.get(`${group}/${version}`);
     if (!gvr) return null;

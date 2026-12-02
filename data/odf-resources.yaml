@@ -1,44 +1,5 @@
-## StorageClasses
----
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: ocs-storagecluster-ceph-rbd
-  annotations:
-    description: Provides RWO and RWX Ceph Block Storage
-  labels:
-    ramendr.openshift.io/storageid: mock-storage-id-rbd-001
-provisioner: openshift-storage.rbd.csi.ceph.com
-reclaimPolicy: Delete
-allowVolumeExpansion: true
-volumeBindingMode: Immediate
-parameters:
-  clusterID: openshift-storage
-  pool: ocs-storagecluster-cephblockpool
----
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: ocs-storagecluster-cephfs
-  annotations:
-    description: Provides RWO and RWX CephFS Storage
-  labels:
-    ramendr.openshift.io/storageid: mock-storage-id-cephfs-001
-provisioner: openshift-storage.cephfs.csi.ceph.com
-reclaimPolicy: Delete
-allowVolumeExpansion: true
-volumeBindingMode: Immediate
-parameters:
-  clusterID: openshift-storage
-  fsName: ocs-storagecluster-cephfilesystem
----
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: openshift-storage.noobaa.io
-provisioner: openshift-storage.noobaa.io/obc
-reclaimPolicy: Delete
-volumeBindingMode: Immediate
+## ODF StorageClasses, CephFilesystem, and CephObjectStore are created
+## by the state machine when StorageCluster/CephCluster/NooBaa reach Ready.
 ## OLM - ODF Subscription
 ---
 apiVersion: operators.coreos.com/v1alpha1
@@ -85,51 +46,9 @@ status:
     - type: Succeeded
       status: "True"
       lastTransitionTime: "2024-01-01T00:00:00Z"
-## StorageSystem, StorageCluster, CephCluster, CephBlockPool, NooBaa are created
-## by the wizard and state machine — not pre-seeded
-## Ceph Filesystem
----
-apiVersion: ceph.rook.io/v1
-kind: CephFilesystem
-metadata:
-  name: ocs-storagecluster-cephfilesystem
-  namespace: openshift-storage
-spec:
-  metadataPool:
-    replicated:
-      size: 3
-  dataPools:
-    - name: data0
-      replicated:
-        size: 3
-  metadataServer:
-    activeCount: 1
-    activeStandby: true
-status:
-  phase: Ready
-## Ceph Object Store
----
-apiVersion: ceph.rook.io/v1
-kind: CephObjectStore
-metadata:
-  name: ocs-storagecluster-cephobjectstore
-  namespace: openshift-storage
-spec:
-  metadataPool:
-    replicated:
-      size: 3
-  dataPool:
-    replicated:
-      size: 3
-  gateway:
-    type: s3
-    port: 80
-    securePort: 443
-    instances: 1
-status:
-  phase: Ready
-  info:
-    endpoint: http://rook-ceph-rgw-ocs-storagecluster-cephobjectstore.openshift-storage.svc:80
+## StorageSystem, StorageCluster, CephCluster, CephBlockPool, CephFilesystem,
+## CephObjectStore, NooBaa, and ODF StorageClasses are all created by the
+## wizard and state machine — not pre-seeded
 ## OperatorGroup for openshift-storage
 ---
 apiVersion: operators.coreos.com/v1
@@ -140,3 +59,20 @@ metadata:
 spec:
   targetNamespaces:
     - openshift-storage
+## ConsolePlugin for odf-console
+---
+apiVersion: console.openshift.io/v1
+kind: ConsolePlugin
+metadata:
+  name: odf-console
+spec:
+  displayName: ODF Console
+  backend:
+    type: Service
+    service:
+      name: odf-console-service
+      namespace: openshift-storage
+      port: 9001
+      basePath: /
+  i18n:
+    loadType: Preload

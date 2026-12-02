@@ -1,0 +1,119 @@
+## Infrastructure — AWS platform
+---
+apiVersion: config.openshift.io/v1
+kind: Infrastructure
+metadata:
+  name: cluster
+spec: {}
+status:
+  platform: AWS
+  platformStatus:
+    type: AWS
+    aws:
+      region: us-east-1
+  controlPlaneTopology: HighlyAvailable
+  infrastructureTopology: HighlyAvailable
+  apiServerURL: https://api.mock-cluster.example.com:6443
+## Worker nodes — 3x m5.4xlarge across us-east-1a/b/c
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: ip-10-0-1-10.ec2.internal
+  labels:
+    kubernetes.io/hostname: ip-10-0-1-10.ec2.internal
+    node-role.kubernetes.io/worker: ""
+    topology.kubernetes.io/zone: us-east-1a
+    topology.kubernetes.io/region: us-east-1
+    node.kubernetes.io/instance-type: m5.4xlarge
+    beta.kubernetes.io/instance-type: m5.4xlarge
+spec: {}
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+  allocatable:
+    cpu: "16"
+    memory: "65536Mi"
+    ephemeral-storage: "120Gi"
+  capacity:
+    cpu: "16"
+    memory: "65536Mi"
+    ephemeral-storage: "120Gi"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: ip-10-0-2-20.ec2.internal
+  labels:
+    kubernetes.io/hostname: ip-10-0-2-20.ec2.internal
+    node-role.kubernetes.io/worker: ""
+    topology.kubernetes.io/zone: us-east-1b
+    topology.kubernetes.io/region: us-east-1
+    node.kubernetes.io/instance-type: m5.4xlarge
+    beta.kubernetes.io/instance-type: m5.4xlarge
+spec: {}
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+  allocatable:
+    cpu: "16"
+    memory: "65536Mi"
+    ephemeral-storage: "120Gi"
+  capacity:
+    cpu: "16"
+    memory: "65536Mi"
+    ephemeral-storage: "120Gi"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: ip-10-0-3-30.ec2.internal
+  labels:
+    kubernetes.io/hostname: ip-10-0-3-30.ec2.internal
+    node-role.kubernetes.io/worker: ""
+    topology.kubernetes.io/zone: us-east-1c
+    topology.kubernetes.io/region: us-east-1
+    node.kubernetes.io/instance-type: m5.4xlarge
+    beta.kubernetes.io/instance-type: m5.4xlarge
+spec: {}
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+  allocatable:
+    cpu: "16"
+    memory: "65536Mi"
+    ephemeral-storage: "120Gi"
+  capacity:
+    cpu: "16"
+    memory: "65536Mi"
+    ephemeral-storage: "120Gi"
+## StorageClasses — AWS defaults
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3-csi
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.aws.com
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  type: gp3
+  encrypted: "true"
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp2
+provisioner: kubernetes.io/aws-ebs
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  type: gp2
+  encrypted: "true"

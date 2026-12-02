@@ -43,6 +43,37 @@ transitions:
             status: "True"
             reason: AsExpected
             lastTransitionTime: "2024-01-01T00:00:00Z"
+    creates:
+      - apiVersion: storage.k8s.io/v1
+        kind: StorageClass
+        metadata:
+          name: ocs-storagecluster-ceph-rbd
+          annotations:
+            description: Provides RWO and RWX Ceph Block Storage
+          labels:
+            ramendr.openshift.io/storageid: mock-storage-id-rbd-001
+        provisioner: openshift-storage.rbd.csi.ceph.com
+        reclaimPolicy: Delete
+        allowVolumeExpansion: true
+        volumeBindingMode: Immediate
+        parameters:
+          clusterID: openshift-storage
+          pool: ocs-storagecluster-cephblockpool
+      - apiVersion: storage.k8s.io/v1
+        kind: StorageClass
+        metadata:
+          name: ocs-storagecluster-cephfs
+          annotations:
+            description: Provides RWO and RWX CephFS Storage
+          labels:
+            ramendr.openshift.io/storageid: mock-storage-id-cephfs-001
+        provisioner: openshift-storage.cephfs.csi.ceph.com
+        reclaimPolicy: Delete
+        allowVolumeExpansion: true
+        volumeBindingMode: Immediate
+        parameters:
+          clusterID: openshift-storage
+          fsName: ocs-storagecluster-cephfilesystem
 ---
 id: odf-cephcluster
 apiVersion: ceph.rook.io/v1
@@ -81,6 +112,47 @@ transitions:
         spec:
           replicated:
             size: 3
+      - apiVersion: ceph.rook.io/v1
+        kind: CephFilesystem
+        metadata:
+          name: ocs-storagecluster-cephfilesystem
+          namespace: "${parent.metadata.namespace}"
+        ownerRef: true
+        spec:
+          metadataPool:
+            replicated:
+              size: 3
+          dataPools:
+            - name: data0
+              replicated:
+                size: 3
+          metadataServer:
+            activeCount: 1
+            activeStandby: true
+        status:
+          phase: Ready
+      - apiVersion: ceph.rook.io/v1
+        kind: CephObjectStore
+        metadata:
+          name: ocs-storagecluster-cephobjectstore
+          namespace: "${parent.metadata.namespace}"
+        ownerRef: true
+        spec:
+          metadataPool:
+            replicated:
+              size: 3
+          dataPool:
+            replicated:
+              size: 3
+          gateway:
+            type: s3
+            port: 80
+            securePort: 443
+            instances: 1
+        status:
+          phase: Ready
+          info:
+            endpoint: http://rook-ceph-rgw-ocs-storagecluster-cephobjectstore.openshift-storage.svc:80
 ---
 id: odf-noobaa
 apiVersion: noobaa.io/v1alpha1
@@ -109,3 +181,11 @@ transitions:
           - type: Available
             status: "True"
             lastTransitionTime: "2024-01-01T00:00:00Z"
+    creates:
+      - apiVersion: storage.k8s.io/v1
+        kind: StorageClass
+        metadata:
+          name: openshift-storage.noobaa.io
+        provisioner: openshift-storage.noobaa.io/obc
+        reclaimPolicy: Delete
+        volumeBindingMode: Immediate

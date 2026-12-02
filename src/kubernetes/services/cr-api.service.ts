@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataService } from './data.service';
 import { WatchService } from './watch.service';
-import { CustomResource } from '../../types';
+import { CustomResource, CustomResourceDefinition } from '../../types';
 import { pluralToKind, deepMerge } from '../../common/path-match';
 
 export interface CrApiResult {
@@ -40,7 +40,7 @@ export class CrApiService {
 
     // CRD special handling
     if (parsed.group === 'apiextensions.k8s.io' && parsed.plural === 'customresourcedefinitions') {
-      return this.handleCRDs(m, parsed, apiVersion, rv);
+      return this.handleCRDs(m, parsed, apiVersion, rv, body);
     }
 
     // Project → Namespace alias: store as Namespace, respond as Project
@@ -157,7 +157,7 @@ export class CrApiService {
     return { status: 200, body: this.dataService.upsertResource(existing) };
   }
 
-  private handleCRDs(m: string, parsed: ParsedPath, apiVersion: string, rv: string): CrApiResult {
+  private handleCRDs(m: string, parsed: ParsedPath, apiVersion: string, rv: string, body?: unknown): CrApiResult {
     if (m === 'GET' && parsed.name) {
       const crd = this.dataService.getAllCRDs().find((c) => c.metadata?.name === parsed.name);
       if (!crd) return { status: 404, body: this.statusResponse(404, `CRD "${parsed.name}" not found`) };
@@ -169,7 +169,12 @@ export class CrApiService {
         body: { kind: 'CustomResourceDefinitionList', apiVersion, metadata: { resourceVersion: rv }, items: this.dataService.getAllCRDs() },
       };
     }
-    return { status: 405, body: this.statusResponse(405, 'CRD writes not supported via this endpoint') };
+    if ((m === 'POST' || m === 'PUT') && body && typeof body === 'object') {
+      const crd = body as CustomResourceDefinition;
+      this.dataService.registerCRD(crd);
+      return { status: m === 'POST' ? 201 : 200, body: crd };
+    }
+    return { status: 405, body: this.statusResponse(405, 'Method not allowed for CRDs') };
   }
 
   private resolveKind(group: string, plural: string): string {

@@ -259,6 +259,8 @@ export class DataService implements OnModuleInit {
       multiclusterobservabilities: 'MultiClusterObservability',
       storageclasses: 'StorageClass',
       clusterserviceversions: 'ClusterServiceVersion',
+      consoleplugins: 'ConsolePlugin',
+      consoles: 'Console',
     };
     for (const [p, k] of Object.entries(plurals)) registerPluralKind(p, k);
 
@@ -346,6 +348,22 @@ export class DataService implements OnModuleInit {
         conditions: [
           { type: 'Available', status: 'True' },
           { type: 'Progressing', status: 'False' },
+        ],
+      },
+    });
+
+    seed({
+      apiVersion: 'operator.openshift.io/v1',
+      kind: 'Console',
+      metadata: { name: 'cluster' } as any,
+      spec: {
+        managementState: 'Managed',
+        logLevel: 'Normal',
+        plugins: ['odf-console'],
+      },
+      status: {
+        conditions: [
+          { type: 'Available', status: 'True', lastTransitionTime: '2024-01-01T00:00:00Z' },
         ],
       },
     });
